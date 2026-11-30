@@ -65,7 +65,7 @@ const BANCO_BEBIDAS_CATEGORIZADO = [
   }
 ];
 
-// LISTA FIXA DE SUGESTÕES DO CHEF (R$ 23,00)
+// LISTA FIXA DE SUGESTÕES DO CHEF (R$ 25,00)
 const BANCO_SUGESTOES = [
   "Macarrao alho e oleo com tomate seco e rucula",
   "Hamburguer a Cavalo (marmitex redondo 500ml)",
@@ -79,7 +79,8 @@ const BANCO_SUGESTOES = [
 // (o texto tem que ser igual ao da lista acima). As demais usam a foto padrão img/sugestao.png.
 const FOTOS_SUGESTOES = {
   "Macarrao parisiense com file de frango grelhado e batata frita": "img/macarrao-parisiense.png",
-  "Nhoque com frango grelhado": "img/nhoque.png"
+  "Nhoque com frango grelhado": "img/nhoque.png",
+  "Macarrao alho e oleo com tomate seco e rucula": "img/macarrao-alho-oleo-tomate-seco.png"
 };
 
 // LISTA FIXA DE ESPECIAIS DO DIA (R$ 38,00)
@@ -985,9 +986,9 @@ function atualizarInterface() {
       const btnSugestao = cardSugestao.querySelector('.btn-add');
       if (btnSugestao) {
         if (sugestaoTexto.toLowerCase().includes("panqueca")) {
-          btnSugestao.setAttribute("onclick", `abrirModalPanqueca('${sugestaoTexto}', 23.00)`);
+          btnSugestao.setAttribute("onclick", `abrirModalPanqueca('${sugestaoTexto}', 25.00)`);
         } else {
-          btnSugestao.setAttribute("onclick", `adicionarDireto('${sugestaoTexto}', 23.00)`);
+          btnSugestao.setAttribute("onclick", `adicionarDireto('${sugestaoTexto}', 25.00)`);
         }
       }
     } else {
@@ -2412,7 +2413,7 @@ function abrirAdmin() {
       const labelCheckS = document.createElement("label");
       labelCheckS.style.display = "block";
       labelCheckS.style.marginBottom = "8px";
-      labelCheckS.innerHTML = `<input type="checkbox" id="admin-check-sugestao"> <strong>Disponibilizar SUGESTÃO DO CHEF Hoje (R$ 23,00)</strong>`;
+      labelCheckS.innerHTML = `<input type="checkbox" id="admin-check-sugestao"> <strong>Disponibilizar SUGESTÃO DO CHEF Hoje (R$ 25,00)</strong>`;
       
       parent.insertBefore(labelCheckS, parent.firstChild);
       checkSugestaoAdmin = document.getElementById("admin-check-sugestao");
