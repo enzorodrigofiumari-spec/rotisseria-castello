@@ -74,16 +74,14 @@ const BANCO_SUGESTOES = [
   "Macarrao parisiense com file de frango grelhado e batata frita"
 ];
 
-// FOTO DE CADA SUGESTÃO DO CHEF: quando a sugestão do dia é uma destas, o card mostra a foto dela.
-// Para incluir outra: salve a foto na pasta img/ e acrescente uma linha aqui
-// (o texto tem que ser igual ao da lista acima). As demais usam a foto padrão img/sugestao.png.
+// FOTO DE CADA SUGESTÃO DO CHEF
 const FOTOS_SUGESTOES = {
   "Macarrao parisiense com file de frango grelhado e batata frita": "img/macarrao-parisiense.png",
   "Nhoque com frango grelhado": "img/nhoque.png",
   "Macarrao alho e oleo com tomate seco e rucula": "img/macarrao-alho-oleo-tomate-seco.png"
 };
 
-// LISTA FIXA DE ESPECIAIS DO DIA. Preço padrão: R$ 38,00 (um especial pode ter o seu próprio "preco")
+// LISTA FIXA DE ESPECIAIS DO DIA. Preço padrão: R$ 38,00
 const PRECO_ESPECIAL_PADRAO = 38;
 const BANCO_ESPECIAIS = [
   { nome: "Estrogonofe de Filé Mignon", desc: "Estrogonofe de filé + Arroz Branco + Batata Frita", img: "img/estrogonofe-file.png" },
@@ -98,9 +96,7 @@ const BANCO_ESPECIAIS = [
   { nome: "Iscas Contra Filé à Moda", desc: "Iscas de Contra Filé c/ tomate, cebola e molho 4 queijos + Arroz Branco + Batata Frita", img: "img/iscas-contra-file-moda.png" },
   { nome: "Virado a Paulista", desc: "Virado à Paulista + Arroz + Feijão + Ovo + Couve + Bisteca", img: "img/virado-paulista.png" },
   { nome: "Porpetone Recheado", desc: "Porpeta enrolada com bacon e recheada com requeijão + Arroz branco + Iscas de frango crocante + Brócolis refogado + Batata frita", img: "img/porpetone-recheado.png" },
-  { nome: "Parmegiana de Filé Mignon", desc: "Filé Mignon à Parmegiana + Arroz Branco + Batata Frita", img: "img/parmegiana-file-mignon.png" },
-  { nome: "Kit Feijoada Médio", desc: "Arroz e feijoada (750ml) + torresmo + vinagrete + farofa + couve + banana (250ml)", img: "img/kit-feijoada.jpg", preco: 89 },
-  { nome: "Kit Feijoada Grande", desc: "Arroz e feijoada (1000ml) + torresmo + vinagrete + farofa + couve + banana (250ml)", img: "img/kit-feijoada.jpg", preco: 99 }
+  { nome: "Parmegiana de Filé Mignon", desc: "Filé Mignon à Parmegiana + Arroz Branco + Batata Frita", img: "img/parmegiana-file-mignon.png" }
 ];
 
 // BANCO DE DADOS COMPLETO DE OPÇÕES DE MONTAGEM
@@ -301,12 +297,8 @@ const BANCO_OPCOES = {
 
 // ==========================================================================
 // COMPATIBILIDADE COM O CARDÁPIO DO DIA JÁ SALVO NO FIREBASE
-// O cardápio do dia guarda POSIÇÕES (números) das listas acima. Como as listas
-// foram reorganizadas em ordem alfabética, as posições antigas são convertidas
-// pelos NOMES para as posições novas, sem o dono precisar remarcar nada.
 // ==========================================================================
 const LISTAS_ANTIGAS = {
-  // versão 1: listas originais, antes da ordem alfabética
   1: {
     carnes: [
       "Almondegas suinas ao molho barbecue",
@@ -394,7 +386,6 @@ const LISTAS_ANTIGAS = {
       "Torta de frango com requeijao"
     ]
   },
-  // versão 2: listas em ordem alfabética (antes de incluir "Abobrinha ao molho branco")
   2: {
     carnes: [
       "Alcatra ao molho madeira",
@@ -577,7 +568,6 @@ const LISTAS_ANTIGAS = {
       "Vagem com cenoura"
     ]
   },
-  // versão 3: listas com a "Abobrinha ao molho branco" (antes de incluir "Isca de lombo Shop Suey")
   3: {
     carnes: [
       "Alcatra ao molho madeira",
@@ -795,6 +785,7 @@ const MARMITAS_TIPOS = [
 const CARDAPIO_DEFAULT = {
   statusLoja: "Aberto",
   feijoadaAtiva: false,
+  kitFeijoadaAtivo: false,
   fitAtiva: true,
   fitDesc: "Frango Grelhado + Arroz Integral + Seleta de Legumes a Saute",
   comboPanquecaAtivo: true,
@@ -830,7 +821,6 @@ document.addEventListener("DOMContentLoaded", () => {
   configurarBuscaCep();
   carregarDadosClienteSalvos();
 
-  // recalcula a taxa quando o cliente mexe no endereço
   ["cliente-cep", "cliente-rua", "cliente-numero", "cliente-bairro-nome"].forEach((id) => {
     const campo = document.getElementById(id);
     if (campo) campo.addEventListener("input", agendarCalculoTaxa);
@@ -974,7 +964,7 @@ function alternarExibicaoEndereco() {
 }
 
 function atualizarInterface() {
-  renderizarBebidas();   // mantém as bebidas esgotadas sempre atualizadas
+  renderizarBebidas();
   const sugestaoTexto = cardapioDia.sugestaoChef || CARDAPIO_DEFAULT.sugestaoChef;
   document.getElementById("desc-sugestao").innerText = sugestaoTexto;
   document.getElementById("desc-especial").innerText = (cardapioDia.especialNome ? cardapioDia.especialNome + (cardapioDia.especialDia ? ": " + cardapioDia.especialDia : "") : CARDAPIO_DEFAULT.especialDia);
@@ -1087,7 +1077,7 @@ function atualizarInterface() {
     boxComboPanqueca.style.display = "none";
   }
 
-  // COMBO DE CHARUTO (R$ 30,00 - 4 unidades): mesmo estilo do combo de panqueca, entra direto no carrinho
+  // COMBO DE CHARUTO (R$ 30,00 - 4 unidades)
   let boxComboCharuto = document.getElementById("card-combo-charuto");
   if (cardapioDia.comboCharutoAtivo !== false) {
     if (!boxComboCharuto) {
@@ -1121,6 +1111,46 @@ function atualizarInterface() {
     }
   } else if (boxComboCharuto) {
     boxComboCharuto.style.display = "none";
+  }
+
+  // SEÇÃO INDEPENDENTE: KIT FEIJOADA (MÉDIO R$ 89,00 / GRANDE R$ 99,00)
+  let boxKitFeijoada = document.getElementById("card-kit-feijoada");
+  if (cardapioDia.kitFeijoadaAtivo === true) {
+    if (!boxKitFeijoada) {
+      const refKit = document.getElementById("card-combo-charuto") || document.getElementById("card-combo-panqueca") || document.getElementById("card-fit-destaque") || (document.getElementById("desc-sugestao") ? document.getElementById("desc-sugestao").closest(".card") : null);
+      if (refKit) {
+        boxKitFeijoada = document.createElement("div");
+        boxKitFeijoada.id = "card-kit-feijoada";
+        boxKitFeijoada.className = "card";
+        boxKitFeijoada.style.marginTop = "15px";
+        boxKitFeijoada.style.borderLeft = "5px solid #212529";
+        refKit.parentNode.insertBefore(boxKitFeijoada, refKit.nextSibling);
+      }
+    }
+
+    
+      boxKitFeijoada.style.display = "block";
+      boxKitFeijoada.innerHTML = `
+        <img src="img/kit-feijoada.jpg" onerror="this.style.display='none'" alt="Kit Feijoada" class="foto-prato">
+        <div classif (boxKitFeijoada) {
+          boxKitFeijoada.style.display = "block";
+          boxKitFeijoada.innerHTML = `
+            <img src="img/kit-feijoada.png" onerror="this.style.display='none'" alt="Kit Feijoada" class="foto-prato">
+            <div class="card-body">
+              <div>
+                <span class="badge" style="background:#212529; color:white; padding:3px 8px; border-radius:4px; font-size:0.75rem;">🍲 KIT FEIJOADA COMPLETO</span>
+                <h3 style="margin-top:5px; color:#212529;">Kit Feijoada</h3>
+                <p class="descricao-prato" style="margin-top:5px;">Arroz e feijoada + torresmo + vinagrete + farofa + couve + banana (250ml)</p>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+                <button onclick="adicionarDireto('Kit Feijoada Médio (750ml)', 89.00)" class="btn-add" style="background:#212529; width:100%;">+ Kit Médio 750ml (R$ 89,00)</button>
+                <button onclick="adicionarDireto('Kit Feijoada Grande (1000ml)', 99.00)" class="btn-add" style="background:#343a40; width:100%;">+ Kit Grande 1000ml (R$ 99,00)</button>
+              </div>
+            </div>
+          `;
+        }
+  } else if (boxKitFeijoada) {
+    boxKitFeijoada.style.display = "none";
   }
 
   const statusElement = document.getElementById("status-loja");
@@ -1276,7 +1306,7 @@ function renderizarBebidas() {
   });
 }
 
-// ADICIONAIS DA MARMITA (aparecem no final do pedido, como a salada). Para mudar nome ou preço, edite aqui.
+// ADICIONAIS DA MARMITA
 const ADICIONAIS_MARMITA = [
   { nome: "Ovo frito", preco: 3.00 },
   { nome: "Farofa da casa", preco: 3.00 },
@@ -1371,7 +1401,7 @@ function abrirModalMontar(idMarmita) {
       }
     }
   });
-  // carnes criadas pelo dono no painel (só as marcadas como disponíveis hoje)
+
   listaExtras("carnes").filter((x) => x.ativo).forEach((x) => {
     const nome = esc(nomeExibicaoExtra(x));
     boxCarnes.innerHTML += `
@@ -1393,7 +1423,7 @@ function abrirModalMontar(idMarmita) {
       `;
     }
   });
-  // acompanhamentos criados pelo dono no painel (só os marcados como disponíveis hoje)
+
   listaExtras("guarnicoes").filter((x) => x.ativo).forEach((x) => {
     const nome = esc(x.nome);
     boxGuarnicoes.innerHTML += `
@@ -1429,14 +1459,10 @@ function abrirModalMontar(idMarmita) {
 }
 
 // ==========================================================================
-// CARNES E ACOMPANHAMENTOS CRIADOS PELO DONO (pelo Painel do Dono, sem mexer no código)
-// Ficam guardados no Firebase junto do cardápio do dia, por código (não por posição),
-// então não bagunçam as listas fixas nem o cardápio já salvo.
-//   cardapioDia.extras = { carnes: { id: { nome, preco, ativo } }, guarnicoes: { id: { nome, ativo } } }
+// CARNES E ACOMPANHAMENTOS CRIADOS PELO DONO
 // ==========================================================================
 let extrasRascunho = { carnes: {}, guarnicoes: {} };
 
-// nome sem vírgula nem barra vertical (eles separam os itens na comanda e no WhatsApp)
 function limparNomeExtra(texto) {
   return String(texto || "")
     .replace(/\|/g, " ")
@@ -1453,7 +1479,6 @@ function chaveNomeExtra(texto) {
     .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-// "Nome (+ R$ 3,00)" quando tem valor extra; o preço é somado na marmita pelo próprio nome
 function nomeExibicaoExtra(item) {
   const preco = Number(item.preco) || 0;
   return preco > 0 ? `${item.nome} (+ R$ ${preco.toFixed(2).replace(".", ",")})` : item.nome;
@@ -1467,7 +1492,6 @@ function listaExtras(tipo, fonte) {
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
-// guarda no rascunho quais itens criados estão marcados "disponível hoje"
 function sincronizarExtrasDoPainel() {
   [["carnes", "adm-carne-extra"], ["guarnicoes", "adm-guarnicao-extra"]].forEach(([tipo, nomeCampo]) => {
     document.querySelectorAll(`input[name="${nomeCampo}"]`).forEach((caixa) => {
@@ -1544,12 +1568,10 @@ function removerItemExtra(tipo, id) {
 }
 
 // ==========================================================================
-// EDITAR ITENS (nome e valor extra) - itens criados pelo dono E itens da lista fixa
-// Os ajustes da lista fixa ficam guardados por nome (não por posição), em cardapioDia.ajustes:
-//   { carnes: { "bife_acebolado": { nome, preco } }, guarnicoes: { "...": { nome } } }
+// EDITAR ITENS (nome e valor extra)
 // ==========================================================================
 let ajustesRascunho = { carnes: {}, guarnicoes: {} };
-let edicaoAtual = null;   // { tipo: "carnes"|"guarnicoes", origem: "base"|"extra", ref: posição ou código }
+let edicaoAtual = null;
 
 function chaveAjuste(nomeOriginal) {
   return chaveNomeExtra(nomeOriginal).replace(/ /g, "_");
@@ -1559,7 +1581,6 @@ function textoComPreco(nome, preco) {
   return preco > 0 ? `${nome} (+ R$ ${preco.toFixed(2).replace(".", ",")})` : nome;
 }
 
-// nome e valor extra de um item da lista fixa, já com o ajuste do dono (se houver)
 function itemBase(tipo, nomeOriginal, fonte) {
   const m = String(nomeOriginal).match(/\(\s*\+\s*R\$\s*([\d.,]+)\s*\)/);
   const precoOriginal = m ? (lerValorEmReais(m[1]) || 0) : 0;
@@ -1577,7 +1598,6 @@ function renderizarListaBaseAdmin(tipo, usarSalvo) {
   const nomeCampo = tipo === "carnes" ? "adm-carne" : "adm-guarnicao";
   let marcados = new Set(cardapioDia[tipo === "carnes" ? "carnesAtivas" : "guarnicoesAtivas"] || []);
   if (!usarSalvo) {
-    // mantém as caixinhas que o dono já marcou e ainda não salvou
     const atuais = Array.from(document.querySelectorAll(`input[name="${nomeCampo}"]`));
     if (atuais.length) marcados = new Set(atuais.filter((i) => i.checked).map((i) => parseInt(i.value)));
   }
@@ -1668,7 +1688,6 @@ function aplicarEdicao(tipo) {
   }
 
   const { origem, ref } = edicaoAtual;
-  // não pode ficar com o mesmo nome de outro item
   const chave = chaveNomeExtra(nome);
   const outros = [];
   BANCO_OPCOES[tipo].forEach((orig, idx) => {
@@ -1687,9 +1706,9 @@ function aplicarEdicao(tipo) {
   sincronizarExtrasDoPainel();
   if (origem === "base") {
     const original = BANCO_OPCOES[tipo][ref];
-    const padrao = itemBase(tipo, original, {});   // como é na lista fixa, sem ajustes
+    const padrao = itemBase(tipo, original, {});
     if (nome === padrao.nome && (tipo !== "carnes" || preco === padrao.preco)) {
-      delete ajustesRascunho[tipo][chaveAjuste(original)];      // igual ao original: não precisa de ajuste
+      delete ajustesRascunho[tipo][chaveAjuste(original)];
     } else {
       ajustesRascunho[tipo][chaveAjuste(original)] = tipo === "carnes" ? { nome, preco } : { nome };
     }
@@ -1715,8 +1734,7 @@ function restaurarItemBase(tipo) {
 }
 
 // ==========================================================================
-// BEBIDAS ESGOTADAS: o dono trava a bebida que acabou (vale na hora, sem precisar salvar o cardápio)
-// Fica em cardapioDia.bebidasEsgotadas = { "b101": true, ... }
+// BEBIDAS ESGOTADAS
 // ==========================================================================
 function bebidaEsgotada(b) {
   return !!(cardapioDia.bebidasEsgotadas && cardapioDia.bebidasEsgotadas["b" + b.id]);
@@ -1760,7 +1778,6 @@ function alternarBebidaEsgotada(id) {
   renderizarBebidasAdmin();
   renderizarBebidas();
   Promise.resolve(pedido).catch((erro) => {
-    // não conseguiu gravar: desfaz na tela
     if (estavaEsgotada) cardapioDia.bebidasEsgotadas[chave] = true; else delete cardapioDia.bebidasEsgotadas[chave];
     renderizarBebidasAdmin();
     renderizarBebidas();
@@ -1780,7 +1797,7 @@ function liberarTodasBebidas() {
   renderizarBebidas();
 }
 
-// PREÇO DO ESPECIAL DO DIA: o do painel (especialPreco) ou, se não houver, R$ 38,00
+// PREÇO DO ESPECIAL DO DIA
 function precoDoEspecialDoDia() {
   const p = Number(cardapioDia.especialPreco);
   return p > 0 ? p : PRECO_ESPECIAL_PADRAO;
@@ -1790,7 +1807,6 @@ function precoParaCampo(valor) {
   return Number(valor).toFixed(2).replace(".", ",");
 }
 
-// quando o dono escolhe um especial da lista no painel: preenche descrição, foto e preço dele
 function aplicarEspecialEscolhido(indice) {
   const especial = BANCO_ESPECIAIS[indice];
   if (!especial) return;
@@ -1888,7 +1904,6 @@ function confirmarMontagemMarmita() {
     precoFinalMarmita += 4.00;
   }
 
-  // SOMA O ADICIONAL INDICADO NO NOME DA CARNE, EX: "(+ R$ 3,00)", "(+ R$ 4,00)", "(+ R$ 7,00)"
   carnesSelec.forEach(carne => {
     const adicional = carne.match(/\+ R\$ (\d+(?:,\d+)?)/);
     if (adicional) {
@@ -1896,13 +1911,12 @@ function confirmarMontagemMarmita() {
     }
   });
 
-  // SOMA OS ADICIONAIS ESCOLHIDOS (ovo frito, farofa da casa, batata frita)
   adicionaisSelec.forEach((a) => { precoFinalMarmita += a.preco; });
 
   const itemPronto = {
     nome: isFeijoada ? `${marmitaEmSelecao.nome} (Feijoada Completa)` : marmitaEmSelecao.nome,
     preco: precoFinalMarmita,
-    precoBase: marmitaEmSelecao.preco,   // preço da marmita sem extras (usado no relatório do dia)
+    precoBase: marmitaEmSelecao.preco,
     detalhes: {
       feijao: opcaoFeijao,
       base: baseSelec,
@@ -1989,17 +2003,12 @@ function removerItemCarrinho(index) {
 }
 
 // ==========================================================================
-// TAXA DE ENTREGA POR DISTÂNCIA (calculada na Vercel, pelo Google Maps: api/taxa-entrega.js)
+// TAXA DE ENTREGA POR DISTÂNCIA (calculada na Vercel: api/taxa-entrega.js)
 // ==========================================================================
-// CHAVE LIGA/DESLIGA: deixe false até a conta do Google estar configurada na Vercel
-// (arquivo api/taxa-entrega.js + variáveis GOOGLE_MAPS_KEY e RESTAURANTE_ENDERECO).
-// Com false, o app funciona como antes: sem taxa na tela, no WhatsApp ou na comanda.
-// Quando estiver tudo pronto, troque para true.
 const TAXA_ENTREGA_ATIVA = false;
 
-// status: "parado" (retirada ou endereço incompleto) | "calculando" | "ok" | "erro"
 let taxaEntrega = { status: "parado", valor: 0, km: null, chave: "" };
-let cidadeUfCep = { cidade: "", uf: "" };   // vem da busca do CEP (ViaCEP)
+let cidadeUfCep = { cidade: "", uf: "" };
 let timerTaxa = null;
 let promessaTaxa = null;
 
@@ -2024,7 +2033,6 @@ function comTempoLimite(promessa, ms) {
   });
 }
 
-// espera o cliente parar de digitar para consultar
 function agendarCalculoTaxa() {
   clearTimeout(timerTaxa);
   timerTaxa = setTimeout(() => { calcularTaxaEntrega(); }, 700);
@@ -2040,10 +2048,10 @@ function calcularTaxaEntrega() {
 
   const chave = JSON.stringify(endereco);
   if (taxaEntrega.chave === chave && (taxaEntrega.status === "ok" || taxaEntrega.status === "erro")) {
-    return Promise.resolve(taxaEntrega);               // já calculado para este endereço
+    return Promise.resolve(taxaEntrega);
   }
   if (taxaEntrega.chave === chave && taxaEntrega.status === "calculando" && promessaTaxa) {
-    return promessaTaxa;                               // já está calculando
+    return promessaTaxa;
   }
 
   taxaEntrega = { status: "calculando", valor: 0, km: null, chave };
@@ -2058,7 +2066,7 @@ function calcularTaxaEntrega() {
     10000
   )
     .then((dados) => {
-      if (taxaEntrega.chave !== chave) return taxaEntrega;   // o cliente mudou o endereço no meio do cálculo
+      if (taxaEntrega.chave !== chave) return taxaEntrega;
       taxaEntrega = (dados && dados.ok)
         ? { status: "ok", valor: Number(dados.taxa) || 0, km: dados.km, chave }
         : { status: "erro", valor: 0, km: null, chave };
@@ -2074,11 +2082,10 @@ function calcularTaxaEntrega() {
   return promessaTaxa;
 }
 
-// usada ao finalizar: garante que a taxa do endereço FINAL já foi calculada
 function garantirTaxaEntrega() {
   return calcularTaxaEntrega().then((taxa) => {
     const atual = enderecoParaTaxa();
-    if (atual && JSON.stringify(atual) !== taxa.chave) return garantirTaxaEntrega();   // endereço mudou: recalcula
+    if (atual && JSON.stringify(atual) !== taxa.chave) return garantirTaxaEntrega();
     return taxa;
   });
 }
@@ -2144,7 +2151,6 @@ function finalizarPedido() {
     return;
   }
 
-  // bebida que acabou depois de entrar no carrinho
   const bebidasQueAcabaram = carrinho.filter((i) => !i.detalhes && achaBebidaPorNome(i.nome) && bebidaEsgotada(achaBebidaPorNome(i.nome)));
   if (bebidasQueAcabaram.length) {
     alert(`Acabou: ${bebidasQueAcabaram.map((i) => i.nome).join(", ")}. Remova do carrinho ou escolha outra bebida.`);
@@ -2199,40 +2205,35 @@ function finalizarPedido() {
     return;
   }
 
-  // Evita pedido duplicado se o cliente clicar duas vezes enquanto o número é gerado
   if (finalizandoPedido) return;
   finalizandoPedido = true;
   setTimeout(() => { finalizandoPedido = false; }, 8000);
 
-  // PEGA O NÚMERO DO PEDIDO (1º do dia = 1, 2º = 2...) E SÓ ENTÃO MONTA E ENVIA
   Promise.all([garantirTaxaEntrega(), proximoNumeroPedido()]).then(([taxa, numeroPedido]) => {
 
   const subtotal = carrinho.reduce((acc, i) => acc + (i.preco * i.qtd), 0);
 
-  // TAXA DE ENTREGA: só para entrega. Se o Google não achou o endereço, o pedido segue com "taxa a confirmar".
   const taxaOk = !isRetirada && taxa.status === "ok";
   const taxaValor = taxaOk ? taxa.valor : 0;
   const taxaAConfirmar = TAXA_ENTREGA_ATIVA && !isRetirada && !taxaOk;
   const totalFinal = subtotal + taxaValor;
   const kmTexto = taxaOk ? String(taxa.km).replace(".", ",") : "";
   const reais = (v) => `R$ ${v.toFixed(2).replace('.', ',')}`;
-  // campos da taxa só são gravados quando a taxa de entrega está ligada
   const camposTaxa = TAXA_ENTREGA_ATIVA
     ? { subtotal: subtotal, taxaEntrega: taxaValor, distanciaKm: taxaOk ? taxa.km : null, taxaAConfirmar: taxaAConfirmar }
     : {};
 
-  // 1. MONTA O OBJETO DO PEDIDO PARA O RELATÓRIO E IMPRESSÃO
   const novoPedido = {
     id: agoraCorrigido().getTime(),
     data: dataLocalISO(agoraCorrigido()),
-    numeroPedido: numeroPedido, // nº do dia (fica em branco se o contador não responder)
+    numeroPedido: numeroPedido,
     dataHora: agoraCorrigido().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
     nome: nome,
     tipo: entregaTexto,
     enderecoCompleto: isRetirada ? "Retirada no Balcão" : `${rua}, Nº ${numero}${complemento ? ' (' + complemento + ')' : ''} - Bairro ${bairroNome}`,
     horarioDesejado: horarioDesejado,
     pagamento: pagamento + (campoExtra ? ` (${campoExtra})` : ""),
-    trocoPara: pagamento === "Dinheiro" ? lerValorEmReais(campoExtra) : null, // valor que o cliente vai entregar (ex.: 50)
+    trocoPara: pagamento === "Dinheiro" ? lerValorEmReais(campoExtra) : null,
     itensResumo: carrinho.map((i) => ({ nome: i.nome, preco: Number(i.precoBase !== undefined ? i.precoBase : i.preco) || 0 })),
     ...camposTaxa,
     total: totalFinal,
@@ -2251,7 +2252,6 @@ function finalizarPedido() {
     })
   };
 
-  // 2. SALVA OS DADOS DO CLIENTE LOCALMENTE NO APARELHO DELE
   if (!isRetirada) {
     salvarDadosCliente(nome, cep, rua, numero, complemento, bairroNome, cidadeUfCep.cidade, cidadeUfCep.uf);
   } else {
@@ -2306,7 +2306,6 @@ function finalizarPedido() {
   if (pagamento === "Dinheiro" && campoExtra) msg += `*Troco para:* ${campoExtra}\n`;
   if (pagamento === "Pix") msg += `\n*Chave Pix (CNPJ):* ${CONFIG.chavePix}\n`;
 
-  // 3. GRAVA NO FIREBASE PRIMEIRO E SÓ ABRE O WHATSAPP DEPOIS QUE CONFIRMAR
   const urlWhatsapp = `https://wa.me/${CONFIG.telefoneWhatsapp}?text=${encodeURIComponent(msg)}`;
   
   database.ref("pedidos").push(novoPedido)
@@ -2325,11 +2324,9 @@ function finalizarPedido() {
 
 let finalizandoPedido = false;
 
-// CONTADOR DE PEDIDOS DO DIA NO FIREBASE (recomeça do 1 todo dia, sem repetir número)
 function proximoNumeroPedido() {
   const dia = dataLocalISO(agoraCorrigido());
   return new Promise((resolve) => {
-    // se a internet estiver ruim, não trava o pedido: segue sem número
     const limite = setTimeout(() => resolve(null), 4000);
     database.ref(`contadores/${dia}`).transaction(
       (atual) => (Number(atual) || 0) + 1,
@@ -2347,7 +2344,7 @@ function proximoNumeroPedido() {
 }
 
 function abrirAdmin() {
-  prepararAudio(); // precisa rodar no clique do botão para o navegador liberar o som
+  prepararAudio();
   const senha = prompt("Senha do Painel:");
   if (senha === CONFIG.senhaAdmin) {
     ativarAlertaPedidos();
@@ -2413,12 +2410,26 @@ function abrirAdmin() {
       labelCheckF.style.display = "block";
       labelCheckF.style.marginTop = "10px";
       labelCheckF.style.marginBottom = "8px";
-      labelCheckF.innerHTML = `<input type="checkbox" id="admin-check-feijoada"> <strong>Disponibilizar FEIJOADA COMPLETA Hoje</strong>`;
+      labelCheckF.innerHTML = `<input type="checkbox" id="admin-check-feijoada"> <strong>Disponibilizar FEIJOADA COMPLETA Hoje (na Marmita)</strong>`;
       
       parent.appendChild(labelCheckF);
       checkFeijoadaAdmin = document.getElementById("admin-check-feijoada");
     }
     checkFeijoadaAdmin.checked = cardapioDia.feijoadaAtiva === true;
+
+    let checkKitFeijoadaAdmin = document.getElementById("admin-check-kit-feijoada");
+    if (!checkKitFeijoadaAdmin) {
+      const parent = document.getElementById("admin-status").parentNode;
+      const labelCheckKit = document.createElement("label");
+      labelCheckKit.style.display = "block";
+      labelCheckKit.style.marginTop = "10px";
+      labelCheckKit.style.marginBottom = "8px";
+      labelCheckKit.innerHTML = `<input type="checkbox" id="admin-check-kit-feijoada"> <strong>Disponibilizar KIT FEIJOADA Hoje (Médio R$ 89 / Grande R$ 99)</strong>`;
+      
+      parent.appendChild(labelCheckKit);
+      checkKitFeijoadaAdmin = document.getElementById("admin-check-kit-feijoada");
+    }
+    checkKitFeijoadaAdmin.checked = cardapioDia.kitFeijoadaAtivo === true;
 
     let checkSaladaAdmin = document.getElementById("admin-check-salada");
     if (!checkSaladaAdmin) {
@@ -2553,7 +2564,6 @@ function abrirAdmin() {
       boxBases.innerHTML += `<label class="check-item"><input type="checkbox" name="adm-base" value="${idx}" ${checked}> ${b}</label>`;
     });
 
-    // ajustes nos itens da lista fixa (nome / valor extra): trabalha numa cópia e só grava em "Salvar Alterações"
     ajustesRascunho = JSON.parse(JSON.stringify(cardapioDia.ajustes || {}));
     ajustesRascunho.carnes = ajustesRascunho.carnes || {};
     ajustesRascunho.guarnicoes = ajustesRascunho.guarnicoes || {};
@@ -2563,7 +2573,6 @@ function abrirAdmin() {
     renderizarEditorAdmin("carnes");
     renderizarEditorAdmin("guarnicoes");
 
-    // itens criados pelo dono: trabalha numa cópia e só grava ao clicar em "Salvar Alterações"
     extrasRascunho = JSON.parse(JSON.stringify(cardapioDia.extras || {}));
     extrasRascunho.carnes = extrasRascunho.carnes || {};
     extrasRascunho.guarnicoes = extrasRascunho.guarnicoes || {};
@@ -2584,7 +2593,6 @@ function fecharAdmin() {
 function salvarDadosAdmin(event) {
   event.preventDefault();
 
-  // preço do especial: confere antes de mexer em qualquer outra coisa
   const campoPrecoEspecial = document.getElementById("admin-preco-especial");
   const textoPrecoEspecial = campoPrecoEspecial ? String(campoPrecoEspecial.value || "").trim() : "";
   let precoEspecialNovo = PRECO_ESPECIAL_PADRAO;
@@ -2617,6 +2625,9 @@ function salvarDadosAdmin(event) {
   cardapioDia.especialAtivo = checkEspecial ? checkEspecial.checked : true;
 
   cardapioDia.feijoadaAtiva = document.getElementById("admin-check-feijoada").checked;
+  const checkKitFeijoada = document.getElementById("admin-check-kit-feijoada");
+  cardapioDia.kitFeijoadaAtivo = checkKitFeijoada ? checkKitFeijoada.checked : false;
+
   cardapioDia.saladaAtiva = document.getElementById("admin-check-salada").checked;
   cardapioDia.saladaDiaDesc = document.getElementById("admin-desc-salada").value;
   cardapioDia.sugestaoChef = document.getElementById("admin-desc-sugestao").value;
@@ -2637,10 +2648,9 @@ function salvarDadosAdmin(event) {
   cardapioDia.carnesAtivas = Array.from(document.querySelectorAll('input[name="adm-carne"]:checked')).map(i => parseInt(i.value));
   cardapioDia.guarnicoesAtivas = Array.from(document.querySelectorAll('input[name="adm-guarnicao"]:checked')).map(i => parseInt(i.value));
 
-  // carnes e acompanhamentos criados pelo dono (o Firebase ignora listas vazias)
   sincronizarExtrasDoPainel();
   cardapioDia.extras = extrasRascunho;
-  cardapioDia.ajustes = ajustesRascunho;   // nomes/valores ajustados nos itens da lista fixa
+  cardapioDia.ajustes = ajustesRascunho;
 
   database.ref("cardapioDia").set(cardapioDia)
     .then(() => {
@@ -2672,8 +2682,6 @@ function mudarAbaAdmin(aba) {
 // ==========================================================================
 let refRelatorioAtual = null;
 
-// Corrige o relógio do celular do cliente usando a hora do servidor do Firebase,
-// para o pedido cair no dia certo mesmo se o celular estiver com a hora errada
 let offsetRelogioServidor = 0;
 database.ref(".info/serverTimeOffset").on("value", (s) => {
   offsetRelogioServidor = Number(s.val()) || 0;
@@ -2683,7 +2691,6 @@ function agoraCorrigido() {
   return new Date(Date.now() + offsetRelogioServidor);
 }
 
-// Data local no formato AAAA-MM-DD
 function dataLocalISO(d) {
   const ano = d.getFullYear();
   const mes = String(d.getMonth() + 1).padStart(2, "0");
@@ -2691,7 +2698,6 @@ function dataLocalISO(d) {
   return `${ano}-${mes}-${dia}`;
 }
 
-// Evita que texto digitado pelo cliente (nome, obs) quebre ou injete HTML no painel
 function esc(texto) {
   return String(texto ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -2714,10 +2720,6 @@ function irParaHojeRelatorio() {
   carregarRelatorioVendas();
 }
 
-// ==========================================================================
-// RELATÓRIO DO DIA PARA IMPRIMIR (fim do expediente): vendas, ticket médio, formas de
-// pagamento e quantos saíram de cada item (ex.: "10 x Marmita Mini - R$ 21,00")
-// ==========================================================================
 const DIAS_SEMANA_BR = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 
 function dataBRdoISO(iso) {
@@ -2730,18 +2732,18 @@ function diaSemanaDoISO(iso) {
   return DIAS_SEMANA_BR[new Date(a, m - 1, d).getDay()];
 }
 
-// "Marmitinha Fit: frango com legumes" e "Marmitinha Fit: carne moída" contam juntas
 function rotuloDoItem(nome) {
   return /^Marmitinha Fit/i.test(String(nome)) ? "Marmitinha Fit" : String(nome);
 }
 
-// preço base de um item de pedido antigo (que não guardou o preço): pelo nome
 function precoBasePorNome(nome) {
   const n = String(nome);
   const marmita = MARMITAS_TIPOS.find((m) => n === m.nome || n.startsWith(m.nome + " ("));
   if (marmita) return marmita.preco;
   if (/^Marmitinha Fit/i.test(n)) return 17.5;
   if (/^Combo de (Panquecas|Charuto)/i.test(n)) return 30;
+  if (/^Kit Feijoada M[eé]dio/i.test(n)) return 89;
+  if (/^Kit Feijoada Grande/i.test(n)) return 99;
   const bebida = achaBebidaPorNome(n);
   return bebida ? bebida.preco : null;
 }
@@ -2777,7 +2779,6 @@ function somarNoGrupo(grupo, chave, valor) {
   grupo[chave].total += valor;
 }
 
-// contas do dia (função pura: recebe a lista de pedidos e devolve os totais)
 function resumirDia(pedidos) {
   const r = { qtd: pedidos.length, total: 0, taxas: 0, pagamentos: {}, tipos: {}, itens: {}, totalItens: 0 };
   pedidos.forEach((p) => {
@@ -2796,7 +2797,6 @@ function resumirDia(pedidos) {
   });
   r.ticket = r.qtd ? r.total / r.qtd : 0;
 
-  // as marmitas primeiro (na ordem dos tamanhos), depois o resto do que mais saiu
   const ordemMarmita = (nome) => {
     const i = MARMITAS_TIPOS.findIndex((m) => nome === m.nome || nome.startsWith(m.nome + " ("));
     return i === -1 ? 99 : i;
@@ -2806,7 +2806,6 @@ function resumirDia(pedidos) {
   return r;
 }
 
-// linhas "forma de pagamento: quantidade e valor", com o total dos cartões quando há débito e crédito
 function linhasPagamentoRelatorio(r) {
   const nomes = ORDEM_PAGAMENTOS.filter((n) => r.pagamentos[n])
     .concat(Object.keys(r.pagamentos).filter((n) => !ORDEM_PAGAMENTOS.includes(n)));
@@ -2855,7 +2854,6 @@ function htmlRelatorioDia(r, iso) {
   return h;
 }
 
-// versão para a tela do painel (mesmos números do papel)
 function htmlResumoTela(r) {
   if (!r.qtd) return "";
   const caixa = (titulo, conteudo) => `<div style="background:#fff; border:1px solid #ddd; border-radius:8px; padding:10px;"><strong>${titulo}</strong>${conteudo}</div>`;
@@ -2885,7 +2883,6 @@ function imprimirRelatorioDia() {
   window.print();
 }
 
-// BUSCA SÓ OS PEDIDOS DO DIA ESCOLHIDO (padrão: hoje), EM TEMPO REAL
 function carregarRelatorioVendas() {
   const input = document.getElementById("relatorio-data");
   if (!input.value) input.value = dataLocalISO(new Date());
@@ -2895,10 +2892,8 @@ function carregarRelatorioVendas() {
   const fimDia = new Date(a, m - 1, d + 1, 0, 0, 0, 0).getTime() - 1;
   const ehHoje = input.value === dataLocalISO(new Date());
 
-  // Evita acumular vários "ouvintes" a cada vez que a aba é aberta ou o dia muda
   if (refRelatorioAtual) refRelatorioAtual.off();
 
-  // "id" é o horário (Date.now) em que o pedido foi feito, então também funciona nos pedidos antigos
   refRelatorioAtual = database.ref("pedidos").orderByChild("id").startAt(inicioDia).endAt(fimDia);
 
   refRelatorioAtual.on("value", (snapshot) => {
@@ -2910,7 +2905,7 @@ function carregarRelatorioVendas() {
       todosPedidosCache[filho.key] = filho.val();
       lista.push({ key: filho.key, p: filho.val() });
     });
-    lista.reverse(); // mais recente primeiro
+    lista.reverse();
 
     let totalFaturado = 0;
     containerLista.innerHTML = "";
@@ -2960,23 +2955,16 @@ function carregarRelatorioVendas() {
   });
 }
 
-// MONTA O HTML DA COMANDA (segundaVia = true coloca o aviso de reimpressão no topo)
-// Lê um valor em reais digitado pelo cliente: "50", "50,00", "R$ 50,00", "troco para 100", "1.000,00"
 function lerValorEmReais(texto) {
   const m = String(texto || "").match(/\d[\d.,]*/);
   if (!m) return null;
   let s = m[0].replace(/[.,]+$/, "");
-  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");      // 1.234,56 -> 1234.56
-  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");     // 1.000 -> 1000
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
   const v = parseFloat(s);
   return isFinite(v) ? v : null;
 }
 
-// BLOCO DE PAGAMENTO DA COMANDA. Dinheiro sai igual ao cupom da loja:
-//   Total ........ 31,00
-//   LEVAR TROCO DE: 19,00
-//   Total a Receber 50,00
-//   PAGAMENTO EM DINHEIRO
 function blocoPagamentoHtml(p) {
   const forma = String(p.pagamento || "");
   const total = Math.round((Number(p.total) || 0) * 100) / 100;
@@ -2997,14 +2985,12 @@ function blocoPagamentoHtml(p) {
     h += linha("Total a Receber", num(trocoPara), true);
   } else {
     h += linha("Total a Receber", num(total), true);
-    // o cliente escreveu algo que não deu para calcular (ou valor menor que o total): mostra para conferir
     if (textoTroco && trocoPara !== total) h += `<p>OBS. TROCO: ${esc(textoTroco)} (conferir)</p>`;
   }
   h += `<p style="font-size: 14pt; font-weight: bold; margin-top: 4px;">PAGAMENTO EM DINHEIRO</p>`;
   return h;
 }
 
-// Subtotal e taxa de entrega na comanda (só pedidos novos, que têm o campo "subtotal")
 function blocoTaxaHtml(p) {
   if (!/entrega/i.test(String(p.tipo || "")) || (p.subtotal === undefined && !p.taxaAConfirmar)) return "";
   const num = (v) => (Number(v) || 0).toFixed(2).replace(".", ",");
@@ -3019,7 +3005,6 @@ function blocoTaxaHtml(p) {
   return h;
 }
 
-// Texto curto da taxa para a lista de pedidos do painel
 function textoTaxaPedido(p) {
   if (p.taxaAConfirmar) return " (taxa a confirmar)";
   if (p.distanciaKm !== undefined && p.distanciaKm !== null) {
@@ -3028,17 +3013,12 @@ function textoTaxaPedido(p) {
   return "";
 }
 
-// Espaço para o dono anotar à mão no fim da comanda: 4 linhas pontilhadas (cerca de 3 cm).
-// Para mais ou menos espaço, mude o número de linhas ou a altura (8mm).
 const LINHAS_ANOTACAO = Array.from({ length: 4 }, () =>
   `<div style="height: 8mm; border-bottom: 1px dotted #000;"></div>`).join("");
 
-// Quebra um item do pedido em linhas, uma embaixo da outra, nesta ordem:
-// arroz, feijão, cada carne, cada acompanhamento, salada, adicionais e observação.
 function linhasDoItem(texto) {
   const partes = String(texto ?? "").split(" | ");
   const nome = partes[0];
-  // separa "A, B (x, y), C" respeitando as vírgulas dentro de parênteses
   const dividir = (t) => String(t).split(/,\s*(?![^()]*\))/).map((s) => s.trim()).filter(Boolean);
 
   const carnes = [], acomp = [], extras = [], semRotulo = [];
@@ -3051,7 +3031,6 @@ function linhasDoItem(texto) {
     else semRotulo.push(seg);
   });
 
-  // no pedido o feijão vem antes do arroz; na comanda o arroz sai primeiro
   const [feijao, base, ...outros] = semRotulo;
   const linhas = [base, feijao, ...carnes, ...acomp, ...extras, ...outros].filter(Boolean);
   return { nome, linhas };
@@ -3078,7 +3057,7 @@ function montarComandaHtml(p, segundaVia) {
   const itens = p.itensDetalhados || [p.itens];
   itens.forEach((it, i) => {
     const { nome, linhas } = linhasDoItem(it);
-    if (i > 0) html += linha;                                   // separa um item do outro
+    if (i > 0) html += linha;
     html += `<p style="margin-top: 6px;"><strong>- ${esc(nome)}</strong></p>`;
     linhas.forEach((l) => {
       html += `<p style="margin-left: 10px; font-size: 11pt;">${esc(l)}</p>`;
@@ -3101,7 +3080,6 @@ function horaAgora() {
   return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
-// IMPRIME A COMANDA DA COZINHA E MARCA O STATUS 'IMPRESSO' NO FIREBASE
 function imprimirComandaPedido(key) {
   const p = todosPedidosCache[key] || pedidosAlerta[key];
   if (!p) return;
@@ -3115,12 +3093,10 @@ function imprimirComandaPedido(key) {
   areaImp.innerHTML = montarComandaHtml(p, false);
   const hora = horaAgora();
 
-  // A transação garante que, mesmo com 2 pessoas clicando ao mesmo tempo, só uma imprime
   database.ref(`pedidos/${key}/impresso`).transaction(
     (atual) => (atual === true ? undefined : true),
     (erro, confirmado) => {
       if (erro) {
-        // Sem conexão com o Firebase: imprime mesmo assim para não travar a cozinha
         console.error("Erro ao travar impressão:", erro);
         window.print();
         return;
@@ -3141,7 +3117,6 @@ function imprimirComandaPedido(key) {
   );
 }
 
-// REIMPRESSÃO (2ª VIA): pede confirmação, imprime com aviso de 2ª via e REGISTRA no pedido
 function reimprimirComandaPedido(key) {
   const p = todosPedidosCache[key] || pedidosAlerta[key];
   if (!p) return;
@@ -3159,7 +3134,6 @@ function reimprimirComandaPedido(key) {
   areaImp.innerHTML = montarComandaHtml(p, true);
   const hora = horaAgora();
 
-  // Conta a reimpressão e garante que o pedido continua marcado como impresso
   database.ref(`pedidos/${key}/reimpressoes`).transaction(
     (n) => (Number(n) || 0) + 1,
     (erro) => {
@@ -3175,7 +3149,7 @@ function reimprimirComandaPedido(key) {
 }
 
 // ==========================================================================
-// ALERTA SONORO DE NOVOS PEDIDOS (o dono escolhe se imprime ou não)
+// ALERTA SONORO DE NOVOS PEDIDOS
 // ==========================================================================
 let audioCtx = null;
 let alertaAtivo = false;
@@ -3193,11 +3167,8 @@ function prepararAudio() {
   }
 }
 
-// VOLUME DO APITO: de 0.1 (baixo) até 1.0 (máximo possível pelo site).
-// Para ficar ainda mais alto, aumente também o volume do Windows e do navegador.
 const VOLUME_APITO = 1.0;
 
-// Três bipes seguidos, gerados pelo próprio navegador (não precisa de arquivo de som)
 function tocarApito() {
   if (!audioCtx) return;
   if (audioCtx.state === "suspended") audioCtx.resume();
@@ -3205,7 +3176,7 @@ function tocarApito() {
   [[880, 0], [1175, 0.3], [880, 0.6]].forEach(([freq, atraso]) => {
     const osc = audioCtx.createOscillator();
     const ganho = audioCtx.createGain();
-    osc.type = "square"; // onda "quadrada": som mais forte e mais fácil de ouvir no barulho da cozinha
+    osc.type = "square";
     osc.frequency.value = freq;
     ganho.gain.setValueAtTime(0.0001, t0 + atraso);
     ganho.gain.exponentialRampToValueAtTime(VOLUME_APITO, t0 + atraso + 0.03);
@@ -3221,14 +3192,12 @@ function ativarAlertaPedidos() {
   if (alertaAtivo) return;
   alertaAtivo = true;
 
-  // Selo fixo no canto mostrando que este computador está "ouvindo" os pedidos
   const chip = document.createElement("div");
   chip.id = "chip-alerta-pedidos";
   chip.style.cssText = "position:fixed; bottom:10px; left:10px; z-index:9999998; background:#198754; color:#fff; padding:6px 10px; border-radius:20px; font-size:0.75rem; font-weight:bold; box-shadow:0 2px 8px rgba(0,0,0,0.3);";
   chip.innerHTML = `🔔 Alerta de pedidos ativo <button type="button" onclick="prepararAudio(); tocarApito();" style="margin-left:6px; background:#fff; color:#198754; border:none; border-radius:10px; padding:2px 8px; font-weight:bold; cursor:pointer;">Testar som</button>`;
   document.body.appendChild(chip);
 
-  // Descobre o último pedido existente e passa a escutar só os que chegarem depois dele
   database.ref("pedidos").orderByKey().limitToLast(1).once("value").then((snap) => {
     let ultimaChave = null;
     snap.forEach((filho) => { ultimaChave = filho.key; });
@@ -3237,11 +3206,10 @@ function ativarAlertaPedidos() {
     if (ultimaChave) consulta = consulta.startAt(ultimaChave);
 
     consulta.on("child_added", (s) => {
-      if (s.key === ultimaChave) return; // pedido que já existia
+      if (s.key === ultimaChave) return;
       novoPedidoAlerta(s.key, s.val());
     });
 
-    // Quando qualquer computador imprime um pedido, aparece o aviso verde de "já impresso"
     consulta.on("child_changed", (s) => {
       if (s.val() && s.val().impresso === true) {
         mostrarAvisoImpresso(s.key, s.val(), s.val().impressoEm, s.val().reimpressoes ? s.val().ultimaReimpressaoEm : null);
@@ -3269,7 +3237,6 @@ function removerAlerta(key) {
   atualizarRepeticaoApito();
 }
 
-// Enquanto houver pedido esperando decisão, repete o apito a cada 6 segundos
 function atualizarRepeticaoApito() {
   const pendentes = Object.keys(pedidosAlerta).length;
   if (pendentes > 0 && !intervaloApito) {
@@ -3284,7 +3251,6 @@ function imprimirPedidoDoAlerta(key) {
   imprimirComandaPedido(key);
 }
 
-// AVISO VERDE: este pedido já foi impresso, não imprimir de novo
 function mostrarAvisoImpresso(key, p, hora, horaReimpressao) {
   delete pedidosAlerta[key];
   const anterior = avisosImpressos[key];
