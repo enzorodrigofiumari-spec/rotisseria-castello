@@ -83,7 +83,8 @@ const FOTOS_SUGESTOES = {
   "Macarrao alho e oleo com tomate seco e rucula": "img/macarrao-alho-oleo-tomate-seco.png"
 };
 
-// LISTA FIXA DE ESPECIAIS DO DIA (R$ 38,00)
+// LISTA FIXA DE ESPECIAIS DO DIA. Preço padrão: R$ 38,00 (um especial pode ter o seu próprio "preco")
+const PRECO_ESPECIAL_PADRAO = 38;
 const BANCO_ESPECIAIS = [
   { nome: "Estrogonofe de Filé Mignon", desc: "Estrogonofe de filé + Arroz Branco + Batata Frita", img: "img/estrogonofe-file.png" },
   { nome: "Filé à Cubana", desc: "Filé Mignon à Milanesa + 2 Bananas à Milanesa + Arroz Branco + Brócolis e Pêssego", img: "img/file-cubana.png" },
@@ -97,7 +98,9 @@ const BANCO_ESPECIAIS = [
   { nome: "Iscas Contra Filé à Moda", desc: "Iscas de Contra Filé c/ tomate, cebola e molho 4 queijos + Arroz Branco + Batata Frita", img: "img/iscas-contra-file-moda.png" },
   { nome: "Virado a Paulista", desc: "Virado à Paulista + Arroz + Feijão + Ovo + Couve + Bisteca", img: "img/virado-paulista.png" },
   { nome: "Porpetone Recheado", desc: "Porpeta enrolada com bacon e recheada com requeijão + Arroz branco + Iscas de frango crocante + Brócolis refogado + Batata frita", img: "img/porpetone-recheado.png" },
-  { nome: "Parmegiana de Filé Mignon", desc: "Filé Mignon à Parmegiana + Arroz Branco + Batata Frita", img: "img/parmegiana-file-mignon.png" }
+  { nome: "Parmegiana de Filé Mignon", desc: "Filé Mignon à Parmegiana + Arroz Branco + Batata Frita", img: "img/parmegiana-file-mignon.png" },
+  { nome: "Kit Feijoada Médio", desc: "Arroz e feijoada (750ml) + torresmo + vinagrete + farofa + couve + banana (250ml)", img: "img/kit-feijoada.jpg", preco: 89 },
+  { nome: "Kit Feijoada Grande", desc: "Arroz e feijoada (1000ml) + torresmo + vinagrete + farofa + couve + banana (250ml)", img: "img/kit-feijoada.jpg", preco: 99 }
 ];
 
 // BANCO DE DADOS COMPLETO DE OPÇÕES DE MONTAGEM
@@ -805,6 +808,7 @@ const CARDAPIO_DEFAULT = {
   especialNome: "Contra File a Parmegiana",
   especialDia: "2 Bifes Contra File a Parmegiana (sem gordura) + Arroz Branco + Batata Frita",
   especialImg: "img/contra-file-parmegiana.png",
+  especialPreco: PRECO_ESPECIAL_PADRAO,
   feijoesEspeciaisAtivos: [0, 1],
   basesAtivas: [0, 1],
   carnesAtivas: [1, 11, 17],
@@ -1000,6 +1004,14 @@ function atualizarInterface() {
   if (cardEspecial) {
     if (cardapioDia.especialAtivo !== false) {
       cardEspecial.style.display = "block";
+      const precoEspecial = precoDoEspecialDoDia();
+      const tagPreco = cardEspecial.querySelector('.preco-tag');
+      if (tagPreco) tagPreco.innerText = formatarReais(precoEspecial);
+      const btnEspecial = cardEspecial.querySelector('.btn-add');
+      if (btnEspecial) {
+        btnEspecial.setAttribute("onclick", `adicionarDireto(document.getElementById('desc-especial').innerText, ${precoEspecial.toFixed(2)})`);
+        btnEspecial.innerText = `+ Adicionar Especial (${formatarReais(precoEspecial)})`;
+      }
     } else {
       cardEspecial.style.display = "none";
     }
@@ -1768,6 +1780,26 @@ function liberarTodasBebidas() {
   renderizarBebidas();
 }
 
+// PREÇO DO ESPECIAL DO DIA: o do painel (especialPreco) ou, se não houver, R$ 38,00
+function precoDoEspecialDoDia() {
+  const p = Number(cardapioDia.especialPreco);
+  return p > 0 ? p : PRECO_ESPECIAL_PADRAO;
+}
+
+function precoParaCampo(valor) {
+  return Number(valor).toFixed(2).replace(".", ",");
+}
+
+// quando o dono escolhe um especial da lista no painel: preenche descrição, foto e preço dele
+function aplicarEspecialEscolhido(indice) {
+  const especial = BANCO_ESPECIAIS[indice];
+  if (!especial) return;
+  document.getElementById("admin-desc-especial").value = especial.desc;
+  document.getElementById("admin-img-especial").value = especial.img;
+  const campoPreco = document.getElementById("admin-preco-especial");
+  if (campoPreco) campoPreco.value = precoParaCampo(especial.preco || PRECO_ESPECIAL_PADRAO);
+}
+
 function alternarModoFeijoada(isFeijoada) {
   const boxBases = document.getElementById("box-bases-dia");
   const boxCarnes = document.getElementById("box-carnes-dia");
@@ -2459,7 +2491,7 @@ function abrirAdmin() {
       labelCheckE.style.display = "block";
       labelCheckE.style.marginTop = "12px";
       labelCheckE.style.marginBottom = "8px";
-      labelCheckE.innerHTML = `<input type="checkbox" id="admin-check-especial"> <strong>Disponibilizar ESPECIAL DO DIA Hoje (R$ 38,00)</strong>`;
+      labelCheckE.innerHTML = `<input type="checkbox" id="admin-check-especial"> <strong>Disponibilizar ESPECIAL DO DIA Hoje</strong>`;
       
       parent.insertBefore(labelCheckE, parent.firstChild);
       checkEspecialAdmin = document.getElementById("admin-check-especial");
@@ -2472,7 +2504,7 @@ function abrirAdmin() {
       const parent = campoEspecial.parentNode;
       
       const labelSelect = document.createElement("label");
-      labelSelect.innerHTML = "<strong>Escolha o Especial de Hoje (R$ 38,00):</strong>";
+      labelSelect.innerHTML = "<strong>Escolha o Especial de Hoje:</strong>";
       labelSelect.style.display = "block";
       labelSelect.style.marginTop = "10px";
 
@@ -2480,11 +2512,7 @@ function abrirAdmin() {
       selectEspecialAdmin.id = "admin-select-especial";
       selectEspecialAdmin.style.marginBottom = "8px";
       selectEspecialAdmin.onchange = function() {
-        const val = parseInt(this.value);
-        if (val >= 0) {
-          document.getElementById("admin-desc-especial").value = BANCO_ESPECIAIS[val].desc;
-          document.getElementById("admin-img-especial").value = BANCO_ESPECIAIS[val].img;
-        }
+        aplicarEspecialEscolhido(parseInt(this.value));
       };
 
       parent.insertBefore(labelSelect, campoEspecial);
@@ -2493,11 +2521,12 @@ function abrirAdmin() {
 
     selectEspecialAdmin.innerHTML = `<option value="-1">-- Selecione um Especial da Lista --</option>`;
     BANCO_ESPECIAIS.forEach((e, idx) => {
-      selectEspecialAdmin.innerHTML += `<option value="${idx}">${e.nome}</option>`;
+      selectEspecialAdmin.innerHTML += `<option value="${idx}">${e.nome} - ${formatarReais(e.preco || PRECO_ESPECIAL_PADRAO)}</option>`;
     });
 
     document.getElementById("admin-desc-especial").value = cardapioDia.especialDia;
     document.getElementById("admin-img-especial").value = cardapioDia.especialImg || "";
+    document.getElementById("admin-preco-especial").value = precoParaCampo(precoDoEspecialDoDia());
 
     let boxFeijoesAdmin = document.getElementById("admin-box-feijoes");
     if (!boxFeijoesAdmin) {
@@ -2555,6 +2584,19 @@ function fecharAdmin() {
 function salvarDadosAdmin(event) {
   event.preventDefault();
 
+  // preço do especial: confere antes de mexer em qualquer outra coisa
+  const campoPrecoEspecial = document.getElementById("admin-preco-especial");
+  const textoPrecoEspecial = campoPrecoEspecial ? String(campoPrecoEspecial.value || "").trim() : "";
+  let precoEspecialNovo = PRECO_ESPECIAL_PADRAO;
+  if (textoPrecoEspecial) {
+    const v = lerValorEmReais(textoPrecoEspecial);
+    if (v === null || v <= 0) {
+      alert("Preço do especial inválido. Escreva só o valor, por exemplo 38,00.");
+      return;
+    }
+    precoEspecialNovo = Math.round(v * 100) / 100;
+  }
+
   cardapioDia.statusLoja = document.getElementById("admin-status").value;
   
   const checkFit = document.getElementById("admin-check-fit");
@@ -2588,6 +2630,7 @@ function salvarDadosAdmin(event) {
 
   cardapioDia.especialDia = document.getElementById("admin-desc-especial").value;
   cardapioDia.especialImg = document.getElementById("admin-img-especial").value;
+  cardapioDia.especialPreco = precoEspecialNovo;
 
   cardapioDia.feijoesEspeciaisAtivos = Array.from(document.querySelectorAll('input[name="adm-feijao"]:checked')).map(i => parseInt(i.value));
   cardapioDia.basesAtivas = Array.from(document.querySelectorAll('input[name="adm-base"]:checked')).map(i => parseInt(i.value));
