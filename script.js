@@ -1128,27 +1128,23 @@ function atualizarInterface() {
       }
     }
 
-    
+    if (boxKitFeijoada) {
       boxKitFeijoada.style.display = "block";
       boxKitFeijoada.innerHTML = `
-        <img src="img/kit-feijoada.jpg" onerror="this.style.display='none'" alt="Kit Feijoada" class="foto-prato">
-        <div classif (boxKitFeijoada) {
-          boxKitFeijoada.style.display = "block";
-          boxKitFeijoada.innerHTML = `
-            <img src="img/kit-feijoada.png" onerror="this.style.display='none'" alt="Kit Feijoada" class="foto-prato">
-            <div class="card-body">
-              <div>
-                <span class="badge" style="background:#212529; color:white; padding:3px 8px; border-radius:4px; font-size:0.75rem;">🍲 KIT FEIJOADA COMPLETO</span>
-                <h3 style="margin-top:5px; color:#212529;">Kit Feijoada</h3>
-                <p class="descricao-prato" style="margin-top:5px;">Arroz e feijoada + torresmo + vinagrete + farofa + couve + banana (250ml)</p>
-              </div>
-              <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
-                <button onclick="adicionarDireto('Kit Feijoada Médio (750ml)', 89.00)" class="btn-add" style="background:#212529; width:100%;">+ Kit Médio 750ml (R$ 89,00)</button>
-                <button onclick="adicionarDireto('Kit Feijoada Grande (1000ml)', 99.00)" class="btn-add" style="background:#343a40; width:100%;">+ Kit Grande 1000ml (R$ 99,00)</button>
-              </div>
-            </div>
-          `;
-        }
+        <img src="img/kit-feijoada.png" onerror="this.style.display='none'" alt="Kit Feijoada" class="foto-prato">
+        <div class="card-body">
+          <div>
+            <span class="badge" style="background:#212529; color:white; padding:3px 8px; border-radius:4px; font-size:0.75rem;">🍲 KIT FEIJOADA COMPLETO</span>
+            <h3 style="margin-top:5px; color:#212529;">Kit Feijoada</h3>
+            <p class="descricao-prato" style="margin-top:5px;">Arroz e feijoada + torresmo + vinagrete + farofa + couve + banana (250ml)</p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+            <button onclick="adicionarDireto('Kit Feijoada Médio (750ml)', 89.00)" class="btn-add" style="background:#212529; width:100%;">+ Kit Médio 750ml (R$ 89,00)</button>
+            <button onclick="adicionarDireto('Kit Feijoada Grande (1000ml)', 99.00)" class="btn-add" style="background:#343a40; width:100%;">+ Kit Grande 1000ml (R$ 99,00)</button>
+          </div>
+        </div>
+      `;
+    }
   } else if (boxKitFeijoada) {
     boxKitFeijoada.style.display = "none";
   }
