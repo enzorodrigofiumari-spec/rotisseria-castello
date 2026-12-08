@@ -1184,7 +1184,7 @@ function atualizarInterface() {
           <div>
             <span class="badge" style="background:#7b3f00; color:white; padding:3px 8px; border-radius:4px; font-size:0.75rem;">🍲 FEIJOADA</span>
             <h3 style="margin-top:5px; color:#7b3f00;">Feijoada</h3>
-            <p class="descricao-prato" style="margin-top:5px;">Arroz, feijoada, couve, farofa e torresmo</p>
+            <p class="descricao-prato" style="margin-top:5px;">Arroz, feijoada, couve, farofa, torresmo e vinagrete</p>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
             ${PRECOS_FEIJOADA.map((f) => `<button onclick="adicionarDireto('${nomeFeijoada(f)}', ${f.preco.toFixed(2)})" class="btn-add" style="background:#7b3f00; width:100%;">+ ${f.nome} ${f.ml}ml (${formatarReais(f.preco)})</button>`).join("")}
@@ -3096,10 +3096,13 @@ function montarComandaHtml(p, segundaVia) {
   `;
 
   const itens = p.itensDetalhados || [p.itens];
+  // preço de cada item ao lado do nome (ajuda quem monta a conferir o tamanho da marmita)
+  const precosItens = itensDoPedido(p).map((x) => x.preco);
   itens.forEach((it, i) => {
     const { nome, linhas } = linhasDoItem(it);
     if (i > 0) html += linha;
-    html += `<p style="margin-top: 6px;"><strong>- ${esc(nome)}</strong></p>`;
+    const preco = precosItens.length === itens.length ? precosItens[i] : null;
+    html += `<div style="display:flex; justify-content:space-between; gap:6px; margin-top: 6px;"><span><strong>- ${esc(nome)}</strong></span>${preco > 0 ? `<span><strong>${formatarReais(preco)}</strong></span>` : ""}</div>`;
     linhas.forEach((l) => {
       html += `<p style="margin-left: 10px; font-size: 11pt;">${esc(l)}</p>`;
     });
