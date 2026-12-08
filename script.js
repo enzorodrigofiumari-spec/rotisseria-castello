@@ -774,6 +774,17 @@ function migrarIndicesCardapio(dados) {
 }
 
 // MARMITAS E CAMINHO DAS FOTOS DA PASTA img/
+// FEIJOADA (seção própria): tamanhos e preços. Para mudar um preço, edite aqui.
+const PRECOS_FEIJOADA = [
+  { nome: "Mini", ml: 500, preco: 25.00 },
+  { nome: "Média", ml: 750, preco: 29.00 },
+  { nome: "Grande", ml: 1000, preco: 33.00 }
+];
+
+function nomeFeijoada(f) {
+  return `Feijoada ${f.nome} (${f.ml}ml)`;
+}
+
 const MARMITAS_TIPOS = [
   { id: 1, nome: "Marmita Mini (3 divisoes)", tamanho: "500ml", preco: 21.00, maxCarnes: 1, maxGuarnicoes: 1, img: "img/mini.png", fallbackImg: "https://images.unsplash.com/photo-1543339308-43e59d6b73a6?w=400" },
   { id: 2, nome: "Marmitex Medio", tamanho: "Redondo 750ml", preco: 25.00, maxCarnes: 1, maxGuarnicoes: 2, img: "img/medio.png", fallbackImg: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400" },
@@ -1149,6 +1160,42 @@ function atualizarInterface() {
     boxKitFeijoada.style.display = "none";
   }
 
+  // SEÇÃO FEIJOADA (Mini / Média / Grande): feijoada individual, fora das marmitas.
+  // Liga e desliga no Painel do Dono ("Disponibilizar FEIJOADA Hoje").
+  let boxFeijoada = document.getElementById("card-feijoada");
+  if (cardapioDia.feijoadaAtiva === true) {
+    if (!boxFeijoada) {
+      const refFeijoada = document.getElementById("card-kit-feijoada") || document.getElementById("card-combo-charuto") || document.getElementById("card-combo-panqueca") || document.getElementById("card-fit-destaque") || (document.getElementById("desc-sugestao") ? document.getElementById("desc-sugestao").closest(".card") : null);
+      if (refFeijoada) {
+        boxFeijoada = document.createElement("div");
+        boxFeijoada.id = "card-feijoada";
+        boxFeijoada.className = "card";
+        boxFeijoada.style.marginTop = "15px";
+        boxFeijoada.style.borderLeft = "5px solid #7b3f00";
+        refFeijoada.parentNode.insertBefore(boxFeijoada, refFeijoada.nextSibling);
+      }
+    }
+
+    if (boxFeijoada) {
+      boxFeijoada.style.display = "block";
+      boxFeijoada.innerHTML = `
+        <img src="img/feijoada.png" onerror="this.style.display='none'" alt="Feijoada" class="foto-prato">
+        <div class="card-body">
+          <div>
+            <span class="badge" style="background:#7b3f00; color:white; padding:3px 8px; border-radius:4px; font-size:0.75rem;">🍲 FEIJOADA</span>
+            <h3 style="margin-top:5px; color:#7b3f00;">Feijoada</h3>
+            <p class="descricao-prato" style="margin-top:5px;">Arroz, feijoada, couve, farofa e torresmo</p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+            ${PRECOS_FEIJOADA.map((f) => `<button onclick="adicionarDireto('${nomeFeijoada(f)}', ${f.preco.toFixed(2)})" class="btn-add" style="background:#7b3f00; width:100%;">+ ${f.nome} ${f.ml}ml (${formatarReais(f.preco)})</button>`).join("")}
+          </div>
+        </div>
+      `;
+    }
+  } else if (boxFeijoada) {
+    boxFeijoada.style.display = "none";
+  }
+
   const statusElement = document.getElementById("status-loja");
   if (cardapioDia.statusLoja === "Aberto") {
     statusElement.className = "badge badge-aberto";
@@ -1329,11 +1376,7 @@ function abrirModalMontar(idMarmita) {
     <label class="check-item"><input type="radio" name="opcao-feijao" value="Feijao Normal da Casa" checked onchange="alternarModoFeijoada(false)"> Feijao Normal da Casa (Incluso)</label>
   `;
 
-  if (cardapioDia.feijoadaAtiva) {
-    htmlFeijao += `
-      <label class="check-item"><input type="radio" name="opcao-feijao" value="FEIJOADA COMPLETA" onchange="alternarModoFeijoada(true)"> 🍲 FEIJOADA COMPLETA (Arroz, Feijoada, Couve, Farofa e Torresmo)</label>
-    `;
-  }
+  // (a feijoada agora tem seção própria, "Feijoada"; não é mais opção das marmitas)
 
   htmlFeijao += `<label class="check-item"><input type="radio" name="opcao-feijao" value="SEM FEIJAO" onchange="alternarModoFeijoada(false)"> SEM FEIJAO</label>`;
 
@@ -2406,7 +2449,7 @@ function abrirAdmin() {
       labelCheckF.style.display = "block";
       labelCheckF.style.marginTop = "10px";
       labelCheckF.style.marginBottom = "8px";
-      labelCheckF.innerHTML = `<input type="checkbox" id="admin-check-feijoada"> <strong>Disponibilizar FEIJOADA COMPLETA Hoje (na Marmita)</strong>`;
+      labelCheckF.innerHTML = `<input type="checkbox" id="admin-check-feijoada"> <strong>Disponibilizar FEIJOADA Hoje (Mini R$ 25 / Média R$ 29 / Grande R$ 33)</strong>`;
       
       parent.appendChild(labelCheckF);
       checkFeijoadaAdmin = document.getElementById("admin-check-feijoada");
@@ -2740,6 +2783,8 @@ function precoBasePorNome(nome) {
   if (/^Combo de (Panquecas|Charuto)/i.test(n)) return 30;
   if (/^Kit Feijoada M[eé]dio/i.test(n)) return 89;
   if (/^Kit Feijoada Grande/i.test(n)) return 99;
+  const feijoada = PRECOS_FEIJOADA.find((f) => n === nomeFeijoada(f));
+  if (feijoada) return feijoada.preco;
   const bebida = achaBebidaPorNome(n);
   return bebida ? bebida.preco : null;
 }
