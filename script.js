@@ -97,7 +97,7 @@ const BANCO_ESPECIAIS = [
   { nome: "Virado a Paulista", desc: "Virado à Paulista + Arroz + Feijão + Ovo + Couve + Bisteca", img: "img/virado-paulista.png" },
   { nome: "Porpetone Recheado", desc: "Porpeta enrolada com bacon e recheada com requeijão + Arroz branco + Iscas de frango crocante + Brócolis refogado + Batata frita", img: "img/porpetone-recheado.png" },
   { nome: "Parmegiana de Filé Mignon", desc: "Filé Mignon à Parmegiana + Arroz Branco + Batata Frita", img: "img/parmegiana-file-mignon.png" },
-  { nome: "Nhoque com Bife de Alcatra", desc: "Nhoque ao molho de tomate + Bife de miolo de alcatra ao molho madeira + Batata Frita (130g)", img: "img/nhoque-bife-alcatra.jpg" }
+  { nome: "Nhoque com Bife de Alcatra", desc: "Nhoque ao molho de tomate + Bife de miolo de alcatra ao molho madeira + Batata Frita (130g)", img: "img/nhoque-bife-alcatra.png" }
 ];
 
 // BANCO DE DADOS COMPLETO DE OPÇÕES DE MONTAGEM
