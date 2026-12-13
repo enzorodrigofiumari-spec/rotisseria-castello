@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Castello - Painel do Dono</title>
+
+  <link rel="icon" type="image/png" href="img/logo.png">
+  <link rel="apple-touch-icon" href="img/logo.png">
+  <link rel="manifest" href="manifest-painel.json">
+  <meta name="theme-color" content="#212529">
+
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: #f1f3f5; }
+    .painel-caixa { max-width: 420px; margin: 40px auto; background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); text-align: center; }
+    .painel-caixa img { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; margin-bottom: 8px; }
+    .painel-caixa h1 { font-size: 1.3rem; margin-bottom: 4px; color: #d9381e; }
+    .painel-caixa p { color: #666; font-size: 0.9rem; margin-bottom: 14px; }
+    .painel-caixa input { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; }
+    .painel-caixa button { width: 100%; padding: 13px; border: none; border-radius: 8px; background: #28a745; color: #fff; font-weight: bold; font-size: 1.05rem; cursor: pointer; }
+    .painel-caixa button:disabled { background: #9ca3af; cursor: wait; }
+    #login-aviso { color: #c00; font-size: 0.9rem; min-height: 1.2em; margin-top: 10px; }
+    .painel-topo { background: #212529; color: #fff; padding: 10px 0; margin-bottom: 15px; }
+    .painel-topo .container { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .painel-topo strong { font-size: 1.05rem; }
+    .painel-topo button { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 6px; padding: 7px 12px; cursor: pointer; font-weight: bold; }
+    .painel-conteudo { background: #fff; color: #333; border-radius: 10px; padding: 22px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 30px; }
+    @media (max-width: 600px) { .painel-conteudo { padding: 14px; } }
+  </style>
+</head>
+<body>
+
+  <!-- SDKs DO FIREBASE (inclui o de login) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+  <!-- TELA 1: ENTRAR (usuário e senha) -->
+  <div id="tela-login" style="display:none;">
+    <div class="painel-caixa">
+      <img src="img/logo.png" alt="Rotisseria Castello">
+      <h1>Painel do Dono</h1>
+      <p>Rotisseria Castello</p>
+      <form id="form-login" autocomplete="on">
+        <input type="text" id="login-usuario" name="username" placeholder="Usuário" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <input type="password" id="login-senha" name="password" placeholder="Senha" autocomplete="current-password">
+        <button type="submit" id="login-botao">Entrar</button>
+      </form>
+      <div id="login-aviso"></div>
+    </div>
+  </div>
+
+  <!-- TELA 2: aparelho que já estava logado (um toque libera o som dos alertas) -->
+  <div id="tela-abrir" style="display:none;">
+    <div class="painel-caixa">
+      <img src="img/logo.png" alt="Rotisseria Castello">
+      <h1>Painel do Dono</h1>
+      <p>Toque para abrir e ativar o alerta sonoro dos pedidos.</p>
+      <button type="button" id="btn-abrir-painel">🔔 Abrir painel</button>
+      <p style="margin-top:14px; margin-bottom:0;"><a href="#" class="btn-sair-painel" onclick="return false;" style="color:#666;">Não sou eu / Sair</a></p>
+    </div>
+  </div>
+
+  <!-- TELA 3: O PAINEL -->
+  <div id="painel-app" style="display:none;">
+    <div class="painel-topo">
+      <div class="container">
+        <strong>🍽️ Painel do Dono - Rotisseria Castello</strong>
+        <button type="button" class="btn-sair-painel">Sair</button>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="painel-conteudo">
+      <div style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px;">
+        <button type="button" onclick="mudarAbaAdmin('config')" id="btn-aba-config" style="flex: 1; padding: 10px; border: none; background: #d9381e; color: white; border-radius: 5px; font-weight: bold; cursor: pointer;">⚙️ Cardápio do Dia</button>
+        <button type="button" onclick="mudarAbaAdmin('bebidas')" id="btn-aba-bebidas" style="flex: 1; padding: 10px; border: none; background: #6c757d; color: white; border-radius: 5px; font-weight: bold; cursor: pointer;">🥤 Bebidas</button>
+        <button type="button" onclick="mudarAbaAdmin('relatorio')" id="btn-aba-relatorio" style="flex: 1; padding: 10px; border: none; background: #6c757d; color: white; border-radius: 5px; font-weight: bold; cursor: pointer;">📊 Relatório de Vendas</button>
+      </div>
+
+      <!-- ABA 1: CONFIGURAÇÕES DO CARDÁPIO DO DIA -->
+      <div id="aba-admin-config">
+        <h2 style="color: #d9381e; margin-bottom: 5px;">⚙️ Painel de Controle do Cardápio</h2>
+        <p style="font-size:0.85rem; color:#666; margin-bottom:15px;">Ajuste o cardápio ativo hoje. As alterações sincronizam em tempo real!</p>
+
+        <form onsubmit="salvarDadosAdmin(event)">
+          
+          <div class="form-group" style="margin-bottom: 15px;">
+            <label><strong>Status da Loja:</strong></label>
+            <select id="admin-status" style="width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 4px;">
+              <option value="Aberto">Aberto para Pedidos</option>
+              <option value="Fechado">Fechado no Momento</option>
+            </select>
+          </div>
+
+          <hr style="margin: 15px 0; border: 0; border-top: 1px solid #eee;">
+
+          <div class="form-group" style="margin-bottom: 15px;">
+            <label for="admin-desc-sugestao"><strong>Texto da Sugestão do Chef (R$ 25,00):</strong></label>
+            <input type="text" id="admin-desc-sugestao" style="width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 4px;">
+            <input type="text" id="admin-img-sugestao" style="display:none;">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 15px;">
+            <label for="admin-desc-especial"><strong>Descrição do Especial do Dia:</strong></label>
+            <input type="text" id="admin-desc-especial" style="width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 4px;">
+            <label for="admin-preco-especial" style="display:block; margin-top:8px;"><strong>Preço do Especial (R$):</strong></label>
+            <input type="text" id="admin-preco-especial" inputmode="decimal" placeholder="38,00" style="width: 100%; max-width: 160px; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 4px;">
+            <input type="text" id="admin-img-especial" style="display:none;">
+          </div>
+
+          <hr style="margin: 15px 0; border: 0; border-top: 1px solid #eee;">
+
+          <div class="form-group" style="margin-bottom: 15px;">
+            <label for="admin-desc-salada"><strong>Descrição da Salada do Dia:</strong></label>
+            <input type="text" id="admin-desc-salada" style="width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 4px;" placeholder="Ex: Alface, Tomate e Maionese">
+          </div>
+
+          <hr style="margin: 15px 0; border: 0; border-top: 1px solid #eee;">
+
+          <h3 style="font-size: 1rem; color: #d9381e; margin-bottom: 8px;">Bases / Arroz Disponíveis Hoje:</h3>
+          <div id="admin-box-bases" class="grid-checkboxes-admin" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-bottom: 15px;"></div>
+
+          <h3 style="font-size: 1rem; color: #d9381e; margin-bottom: 8px;">Carnes Disponíveis Hoje:</h3>
+
+          <div style="background:#e7f1ff; border-radius:6px; padding:10px; margin-bottom:10px;">
+            <strong>➕ Não tem a carne na lista? Adicione aqui:</strong>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
+              <input type="text" id="novo-carne-nome" maxlength="80" placeholder="Nome da carne" onkeydown="if(event.key==='Enter'){event.preventDefault();adicionarItemExtra('carnes');}" style="flex:2 1 190px; padding: 9px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem;">
+              <input type="text" id="novo-carne-preco" inputmode="decimal" placeholder="Valor extra R$ (opcional)" onkeydown="if(event.key==='Enter'){event.preventDefault();adicionarItemExtra('carnes');}" style="flex:1 1 130px; padding: 9px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem;">
+              <button type="button" onclick="adicionarItemExtra('carnes')" style="background:#0d6efd; color:#fff; border:none; border-radius:4px; padding:9px 14px; font-weight:bold; cursor:pointer;">➕ Adicionar</button>
+            </div>
+            <small style="color:#555;">Ela aparece marcada abaixo. Depois clique em <strong>Salvar Alterações</strong> para os clientes verem. Não use vírgula no nome.</small>
+          </div>
+          <div id="admin-editor-carnes"></div>
+          <div id="admin-extras-carnes" style="margin-bottom:10px;"></div>
+          <div id="admin-box-carnes" class="grid-checkboxes-admin" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-bottom: 15px;"></div>
+
+          <h3 style="font-size: 1rem; color: #d9381e; margin-bottom: 8px;">Acompanhamentos Disponíveis Hoje:</h3>
+
+          <div style="background:#e7f1ff; border-radius:6px; padding:10px; margin-bottom:10px;">
+            <strong>➕ Não tem o acompanhamento na lista? Adicione aqui:</strong>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
+              <input type="text" id="novo-guarnicao-nome" maxlength="80" placeholder="Nome do acompanhamento" onkeydown="if(event.key==='Enter'){event.preventDefault();adicionarItemExtra('guarnicoes');}" style="flex:2 1 220px; padding: 9px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem;">
+              <button type="button" onclick="adicionarItemExtra('guarnicoes')" style="background:#0d6efd; color:#fff; border:none; border-radius:4px; padding:9px 14px; font-weight:bold; cursor:pointer;">➕ Adicionar</button>
+            </div>
+            <small style="color:#555;">Ele aparece marcado abaixo. Depois clique em <strong>Salvar Alterações</strong> para os clientes verem. Não use vírgula no nome.</small>
+          </div>
+          <div id="admin-editor-guarnicoes"></div>
+          <div id="admin-extras-guarnicoes" style="margin-bottom:10px;"></div>
+          <div id="admin-box-guarnicoes" class="grid-checkboxes-admin" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-bottom: 15px;"></div>
+
+          <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button type="submit" class="btn-add" style="flex: 2; padding: 12px; font-size: 1rem; background: #28a745; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;">💾 Salvar Alterações na Nuvem</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ABA: BEBIDAS (travar a que acabou) -->
+      <div id="aba-admin-bebidas" style="display: none;">
+        <h2 style="color: #0d6efd; margin: 0 0 6px 0;">🥤 Bebidas</h2>
+        <p style="color:#555; margin-bottom:8px;">Acabou uma bebida? Clique no botão dela para <strong>travar</strong>: os clientes veem "ESGOTADO" e não conseguem pedir. Vale <strong>na hora</strong>, sem precisar salvar nada. Quando chegar mais, clique de novo para liberar.</p>
+        <div id="admin-resumo-bebidas" style="font-weight:bold; margin-bottom:8px;"></div>
+        <button type="button" onclick="liberarTodasBebidas()" style="background:#fd7e14; color:#fff; border:none; border-radius:5px; padding:8px 14px; font-weight:bold; cursor:pointer;">↩️ Liberar todas as bebidas</button>
+        <div id="admin-lista-bebidas" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- ABA 2: RELATÓRIO DE VENDAS E HISTÓRICO DE PEDIDOS -->
+      <div id="aba-admin-relatorio" style="display: none;">
+        <h2 style="color: #28a745; margin: 0 0 10px 0;">📊 Relatório de Vendas</h2>
+        <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 15px; flex-wrap: wrap;">
+          <button type="button" onclick="mudarDiaRelatorio(-1)" style="background: #6c757d; color: white; border: none; padding: 8px 12px; border-radius: 4px; font-weight: bold; cursor: pointer;">◀</button>
+          <input type="date" id="relatorio-data" onchange="carregarRelatorioVendas()" style="padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.95rem;">
+          <button type="button" onclick="mudarDiaRelatorio(1)" style="background: #6c757d; color: white; border: none; padding: 8px 12px; border-radius: 4px; font-weight: bold; cursor: pointer;">▶</button>
+          <button type="button" onclick="irParaHojeRelatorio()" style="background: #28a745; color: white; border: none; padding: 8px 12px; border-radius: 4px; font-weight: bold; cursor: pointer;">Hoje</button>
+        </div>
+
+        <!-- DASHBOARD COM MÉTRICAS -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; text-align: center;">
+          <div style="background: #e8f5e9; padding: 12px; border-radius: 8px; border: 1px solid #c8e6c9;">
+            <small style="color: #2e7d32; font-weight: bold; display: block;">Faturamento Total</small>
+            <strong id="dash-faturamento" style="font-size: 1.2rem; color: #1b5e20;">R$ 0,00</strong>
+          </div>
+          <div style="background: #e3f2fd; padding: 12px; border-radius: 8px; border: 1px solid #bbdefb;">
+            <small style="color: #1565c0; font-weight: bold; display: block;">Total de Pedidos</small>
+            <strong id="dash-total-pedidos" style="font-size: 1.2rem; color: #0d47a1;">0</strong>
+          </div>
+          <div style="background: #fff3e0; padding: 12px; border-radius: 8px; border: 1px solid #ffe0b2;">
+            <small style="color: #e65100; font-weight: bold; display: block;">Ticket Médio</small>
+            <strong id="dash-ticket-medio" style="font-size: 1.2rem; color: #bf360c;">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <button type="button" onclick="imprimirRelatorioDia()" style="width: 100%; background: #0d6efd; color: #fff; border: none; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; margin-bottom: 15px;">🖨️ Imprimir Relatório do Dia</button>
+
+        <!-- RESUMO DO DIA: formas de pagamento e o que saiu -->
+        <div id="rel-resumo-dia"></div>
+
+        <!-- LISTA DE PEDIDOS -->
+        <h3 style="font-size: 1rem; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-bottom: 10px;">📋 Histórico de Pedidos Recebidos:</h3>
+        <div id="lista-historico-pedidos" style="max-height: 350px; overflow-y: auto;">
+          <p style="text-align: center; color: #888;">Nenhum pedido registrado hoje até o momento.</p>
+        </div>
+
+      </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ÁREA OCULTA: só aparece na hora de imprimir a comanda da cozinha -->
+  <div id="area-impressao-comanda"></div>
+
+  <script src="dados.js"></script>
+  <script src="painel.js"></script>
+</body>
+</html>

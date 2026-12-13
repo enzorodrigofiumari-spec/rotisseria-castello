@@ -1,0 +1,21 @@
+{
+  "short_name": "Painel Castello",
+  "name": "Castello - Painel do Dono",
+  "icons": [
+    {
+      "src": "img/logo.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "img/logo.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/painel.html",
+  "background_color": "#ffffff",
+  "theme_color": "#212529",
+  "display": "standalone",
+  "scope": "/"
+}
