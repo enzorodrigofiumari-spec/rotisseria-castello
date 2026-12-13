@@ -260,10 +260,47 @@ function renderizarBebidasAdmin() {
     ${g.itens.map((b) => {
       const e = bebidaEsgotada(b);
       return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid #f1f1f1;">
-        <div><strong${e ? ' style="color:#999; text-decoration:line-through;"' : ""}>${esc(b.nome)}</strong> <small style="color:#666;">R$ ${b.preco.toFixed(2).replace(".", ",")}</small></div>
+        <div style="flex:1 1 auto;"><strong${e ? ' style="color:#999; text-decoration:line-through;"' : ""}>${esc(b.nome)}</strong>
+          <div style="margin-top:4px; display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+            <small style="color:#666;">R$</small>
+            <input type="text" class="preco-bebida-input" inputmode="decimal" value="${precoParaCampo(precoDaBebida(b))}" onchange="salvarPrecoBebida(${b.id}, this.value)" onkeydown="if(event.key==='Enter'){this.blur();}" style="width:80px; padding:5px; border:1px solid ${precoDaBebida(b) !== b.preco ? "#fd7e14" : "#ccc"}; border-radius:4px;">
+            ${precoDaBebida(b) !== b.preco ? `<small style="color:#fd7e14;">(original ${precoParaCampo(b.preco)})</small> <button type="button" onclick="salvarPrecoBebida(${b.id}, '')" style="background:none; border:1px solid #adb5bd; border-radius:4px; font-size:0.75rem; padding:3px 6px; cursor:pointer;">↩ original</button>` : ""}
+          </div>
+        </div>
         <button type="button" onclick="alternarBebidaEsgotada(${b.id})" style="min-width:150px; background:${e ? "#dc3545" : "#198754"}; color:#fff; border:none; border-radius:5px; padding:8px 10px; font-weight:bold; cursor:pointer;">${e ? "🚫 ESGOTADA (liberar)" : "✅ Disponível (travar)"}</button>
       </div>`;
     }).join("")}`).join("");
+}
+
+function salvarPrecoBebida(id, texto) {
+  const bebida = BANCO_BEBIDAS_CATEGORIZADO.flatMap((g) => g.itens).find((b) => b.id === id);
+  if (!bebida) return;
+  const chave = "b" + id;
+  cardapioDia.precosBebidas = cardapioDia.precosBebidas || {};
+  const anterior = cardapioDia.precosBebidas[chave];
+  const limpo = String(texto || "").trim();
+  let novo = null; // null = voltar ao preço original
+  if (limpo) {
+    const v = lerValorEmReais(limpo);
+    if (v === null || v <= 0 || v >= 1000) {
+      alert("Preço inválido. Escreva só o valor, por exemplo 6,00.");
+      renderizarBebidasAdmin();
+      return;
+    }
+    novo = Math.round(v * 100) / 100;
+    if (novo === bebida.preco) novo = null;
+  }
+  const ref = database.ref(`cardapioDia/precosBebidas/${chave}`);
+  const pedido = novo === null ? ref.remove() : ref.set(novo);
+  if (novo === null) delete cardapioDia.precosBebidas[chave]; else cardapioDia.precosBebidas[chave] = novo;
+  renderizarBebidasAdmin();
+  renderizarBebidas();
+  Promise.resolve(pedido).catch((erro) => {
+    if (anterior === undefined) delete cardapioDia.precosBebidas[chave]; else cardapioDia.precosBebidas[chave] = anterior;
+    renderizarBebidasAdmin();
+    renderizarBebidas();
+    alert("Não foi possível salvar o preço. Confira a internet e tente de novo. (" + erro.message + ")");
+  });
 }
 
 function alternarBebidaEsgotada(id) {
@@ -384,7 +421,7 @@ function prepararCatalogoPratosAdmin() {
       <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
         <select id="cat-tipo" style="flex:1 1 200px; padding:9px; border:1px solid #ccc; border-radius:4px; font-size:0.9rem;">
           <option value="especial">⭐ Especial do Dia</option>
-          <option value="sugestao">👨‍🍳 Sugestão do Chef (R$ 25,00)</option>
+          <option value="sugestao">👨‍🍳 Sugestão do Chef</option>
         </select>
         <input type="text" id="cat-preco" inputmode="decimal" placeholder="Preço R$ (ex: 38,00)" style="flex:1 1 140px; padding:9px; border:1px solid #ccc; border-radius:4px; font-size:0.9rem;">
       </div>
@@ -790,7 +827,7 @@ function montarPainel() {
       const labelCheckS = document.createElement("label");
       labelCheckS.style.display = "block";
       labelCheckS.style.marginBottom = "8px";
-      labelCheckS.innerHTML = `<input type="checkbox" id="admin-check-sugestao"> <strong>Disponibilizar SUGESTÃO DO CHEF Hoje (R$ 25,00)</strong>`;
+      labelCheckS.innerHTML = `<input type="checkbox" id="admin-check-sugestao"> <strong>Disponibilizar SUGESTÃO DO CHEF Hoje</strong>`;
       
       parent.insertBefore(labelCheckS, parent.firstChild);
       checkSugestaoAdmin = document.getElementById("admin-check-sugestao");
@@ -873,6 +910,7 @@ function montarPainel() {
     document.getElementById("admin-desc-especial").value = cardapioDia.especialDia;
     document.getElementById("admin-img-especial").value = cardapioDia.especialImg || "";
     document.getElementById("admin-preco-especial").value = precoParaCampo(precoDoEspecialDoDia());
+    document.getElementById("admin-preco-sugestao").value = precoParaCampo(precoDaSugestaoDoDia());
 
     let boxFeijoesAdmin = document.getElementById("admin-box-feijoes");
     if (!boxFeijoesAdmin) {
@@ -939,6 +977,18 @@ function salvarDadosAdmin(event) {
     precoEspecialNovo = Math.round(v * 100) / 100;
   }
 
+  const campoPrecoSugestao = document.getElementById("admin-preco-sugestao");
+  const textoPrecoSugestao = campoPrecoSugestao ? String(campoPrecoSugestao.value || "").trim() : "";
+  let precoSugestaoNovo = PRECO_SUGESTAO_PADRAO;
+  if (textoPrecoSugestao) {
+    const v = lerValorEmReais(textoPrecoSugestao);
+    if (v === null || v <= 0) {
+      alert("Preço da Sugestão do Chef inválido. Escreva só o valor, por exemplo 25,00.");
+      return;
+    }
+    precoSugestaoNovo = Math.round(v * 100) / 100;
+  }
+
   cardapioDia.statusLoja = document.getElementById("admin-status").value;
   
   const checkFit = document.getElementById("admin-check-fit");
@@ -989,6 +1039,7 @@ function salvarDadosAdmin(event) {
   cardapioDia.especialDia = document.getElementById("admin-desc-especial").value;
   cardapioDia.especialImg = document.getElementById("admin-img-especial").value;
   cardapioDia.especialPreco = precoEspecialNovo;
+  cardapioDia.sugestaoPreco = precoSugestaoNovo;
 
   cardapioDia.feijoesEspeciaisAtivos = Array.from(document.querySelectorAll('input[name="adm-feijao"]:checked')).map(i => parseInt(i.value));
   cardapioDia.basesAtivas = Array.from(document.querySelectorAll('input[name="adm-base"]:checked')).map(i => parseInt(i.value));
@@ -1708,7 +1759,8 @@ function iniciarPainel() {
       montarPainel();
     } else {
       // outro aparelho mexeu no cardápio: atualiza só o que não atrapalha o que está sendo digitado
-      renderizarBebidasAdmin();
+      const digitandoPreco = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("preco-bebida-input");
+      if (!digitandoPreco) renderizarBebidasAdmin();
       renderizarListaCatalogo();
     }
   }, (erro) => {

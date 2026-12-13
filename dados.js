@@ -876,6 +876,19 @@ function achaBebidaPorNome(nome) {
   return null;
 }
 
+// PREÇO DA SUGESTÃO DO CHEF (o dono pode mudar pelo painel)
+const PRECO_SUGESTAO_PADRAO = 25.00;
+function precoDaSugestaoDoDia() {
+  const p = Number(cardapioDia.sugestaoPreco);
+  return p > 0 ? p : PRECO_SUGESTAO_PADRAO;
+}
+
+// PREÇO DE CADA BEBIDA (o dono pode mudar pelo painel; sem ajuste vale o preço da lista)
+function precoDaBebida(b) {
+  const p = Number((cardapioDia.precosBebidas || {})["b" + b.id]);
+  return p > 0 ? p : b.preco;
+}
+
 // PREÇO DO ESPECIAL DO DIA
 function precoDoEspecialDoDia() {
   const p = Number(cardapioDia.especialPreco);

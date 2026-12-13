@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Castello - Painel do Dono</title>
 
-  <link rel="icon" type="image/png" href="img/painel-192.png">
-  <link rel="apple-touch-icon" href="img/painel-192.png">
+  <link rel="icon" type="image/png" href="img/logo.png">
+  <link rel="apple-touch-icon" href="img/logo.png">
   <link rel="manifest" href="manifest-painel.json">
   <meta name="theme-color" content="#212529">
 
@@ -98,8 +98,10 @@
           <hr style="margin: 15px 0; border: 0; border-top: 1px solid #eee;">
 
           <div class="form-group" style="margin-bottom: 15px;">
-            <label for="admin-desc-sugestao"><strong>Texto da Sugestão do Chef (R$ 25,00):</strong></label>
+            <label for="admin-desc-sugestao"><strong>Texto da Sugestão do Chef:</strong></label>
             <input type="text" id="admin-desc-sugestao" style="width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 4px;">
+            <label for="admin-preco-sugestao" style="display:block; margin-top:8px;"><strong>Preço da Sugestão do Chef (R$):</strong></label>
+            <input type="text" id="admin-preco-sugestao" inputmode="decimal" placeholder="25,00" style="width: 100%; max-width: 160px; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 4px;">
             <input type="text" id="admin-img-sugestao" style="display:none;">
           </div>
 
@@ -161,7 +163,7 @@
       <!-- ABA: BEBIDAS (travar a que acabou) -->
       <div id="aba-admin-bebidas" style="display: none;">
         <h2 style="color: #0d6efd; margin: 0 0 6px 0;">🥤 Bebidas</h2>
-        <p style="color:#555; margin-bottom:8px;">Acabou uma bebida? Clique no botão dela para <strong>travar</strong>: os clientes veem "ESGOTADO" e não conseguem pedir. Vale <strong>na hora</strong>, sem precisar salvar nada. Quando chegar mais, clique de novo para liberar.</p>
+        <p style="color:#555; margin-bottom:8px;">Acabou uma bebida? Clique no botão dela para <strong>travar</strong>: os clientes veem "ESGOTADO" e não conseguem pedir. Vale <strong>na hora</strong>, sem precisar salvar nada. Quando chegar mais, clique de novo para liberar.<br>Para <strong>mudar o preço</strong>, escreva o valor novo no campo da bebida e saia do campo (ou toque em outro lugar): também vale na hora. Para voltar ao preço original, clique em "↩ original".</p>
         <div id="admin-resumo-bebidas" style="font-weight:bold; margin-bottom:8px;"></div>
         <button type="button" onclick="liberarTodasBebidas()" style="background:#fd7e14; color:#fff; border:none; border-radius:5px; padding:8px 14px; font-weight:bold; cursor:pointer;">↩️ Liberar todas as bebidas</button>
         <div id="admin-lista-bebidas" style="margin-top:10px;"></div>

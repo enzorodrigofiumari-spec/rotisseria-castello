@@ -178,15 +178,19 @@ function atualizarInterface() {
   if (cardSugestao) {
     if (cardapioDia.sugestaoAtiva !== false) {
       cardSugestao.style.display = "block";
+      const precoSugestao = precoDaSugestaoDoDia();
+      const tagPrecoSugestao = cardSugestao.querySelector('.preco-tag');
+      if (tagPrecoSugestao) tagPrecoSugestao.innerText = formatarReais(precoSugestao);
       const btnSugestao = cardSugestao.querySelector('.btn-add');
       if (btnSugestao) {
+        btnSugestao.innerText = `+ Adicionar (${formatarReais(precoSugestao)})`;
         // Sem montar JavaScript dentro do HTML: o texto pode ter aspas (nome de prato cadastrado pelo dono)
         btnSugestao.removeAttribute("onclick");
         btnSugestao.onclick = function () {
           if (sugestaoTexto.toLowerCase().includes("panqueca")) {
-            abrirModalPanqueca(sugestaoTexto, 25.00);
+            abrirModalPanqueca(sugestaoTexto, precoSugestao);
           } else {
-            adicionarDireto(sugestaoTexto, 25.00);
+            adicionarDireto(sugestaoTexto, precoSugestao);
           }
         };
       }
@@ -523,17 +527,18 @@ function renderizarBebidas() {
 
     grupo.itens.forEach(b => {
       const esgotada = bebidaEsgotada(b);
+      const precoB = precoDaBebida(b);
       htmlGrupo += `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #f9f9f9;">
           <div>
             <span style="font-size:0.9rem; font-weight:600;${esgotada ? " color:#999; text-decoration:line-through;" : ""}">${b.nome}</span><br>
             ${esgotada
               ? `<small style="color:#dc3545; font-weight:bold;">ESGOTADO</small>`
-              : `<small style="color:#28a745; font-weight:bold;">R$ ${b.preco.toFixed(2).replace('.', ',')}</small>`}
+              : `<small style="color:#28a745; font-weight:bold;">${formatarReais(precoB)}</small>`}
           </div>
           ${esgotada
             ? `<button type="button" disabled class="btn-add" style="padding:4px 10px; font-size:0.8rem; background:#adb5bd; cursor:not-allowed;">Esgotado</button>`
-            : `<button type="button" onclick="adicionarDireto('${b.nome}', ${b.preco})" class="btn-add" style="padding:4px 10px; font-size:0.8rem;">+ Pedir</button>`}
+            : `<button type="button" onclick="adicionarDireto('${b.nome}', ${precoB})" class="btn-add" style="padding:4px 10px; font-size:0.8rem;">+ Pedir</button>`}
         </div>
       `;
     });
