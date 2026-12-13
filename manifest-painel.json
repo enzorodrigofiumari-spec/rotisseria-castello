@@ -3,18 +3,18 @@
   "name": "Castello - Painel do Dono",
   "icons": [
     {
-      "src": "img/logo.png",
+      "src": "img/painel-192.png",
       "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "img/logo.png",
+      "src": "img/painel-512.png",
       "type": "image/png",
       "sizes": "512x512"
     }
   ],
   "start_url": "/painel.html",
-  "background_color": "#ffffff",
+  "background_color": "#212529",
   "theme_color": "#212529",
   "display": "standalone",
   "scope": "/"
