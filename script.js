@@ -982,8 +982,16 @@ function atualizarInterface() {
   document.getElementById("desc-especial").innerText = (cardapioDia.especialNome ? cardapioDia.especialNome + (cardapioDia.especialDia ? ": " + cardapioDia.especialDia : "") : CARDAPIO_DEFAULT.especialDia);
   
   const fotoSugestao = FOTOS_SUGESTOES[cardapioDia.sugestaoChef] || cardapioDia.sugestaoImg;
-  if (fotoSugestao) document.getElementById("img-sugestao").src = fotoSugestao;
-  if (cardapioDia.especialImg) document.getElementById("img-especial").src = cardapioDia.especialImg;
+  if (cardapioDia.sugestaoFotoId) {
+    mostrarFotoDoCatalogo("img-sugestao", cardapioDia.sugestaoFotoId, fotoSugestao);
+  } else if (fotoSugestao) {
+    document.getElementById("img-sugestao").src = fotoSugestao;
+  }
+  if (cardapioDia.especialFotoId) {
+    mostrarFotoDoCatalogo("img-especial", cardapioDia.especialFotoId, cardapioDia.especialImg);
+  } else if (cardapioDia.especialImg) {
+    document.getElementById("img-especial").src = cardapioDia.especialImg;
+  }
 
   const cardSugestao = document.getElementById("desc-sugestao")?.closest('.card');
   if (cardSugestao) {
@@ -991,11 +999,15 @@ function atualizarInterface() {
       cardSugestao.style.display = "block";
       const btnSugestao = cardSugestao.querySelector('.btn-add');
       if (btnSugestao) {
-        if (sugestaoTexto.toLowerCase().includes("panqueca")) {
-          btnSugestao.setAttribute("onclick", `abrirModalPanqueca('${sugestaoTexto}', 25.00)`);
-        } else {
-          btnSugestao.setAttribute("onclick", `adicionarDireto('${sugestaoTexto}', 25.00)`);
-        }
+        // Sem montar JavaScript dentro do HTML: o texto pode ter aspas (nome de prato cadastrado pelo dono)
+        btnSugestao.removeAttribute("onclick");
+        btnSugestao.onclick = function () {
+          if (sugestaoTexto.toLowerCase().includes("panqueca")) {
+            abrirModalPanqueca(sugestaoTexto, 25.00);
+          } else {
+            adicionarDireto(sugestaoTexto, 25.00);
+          }
+        };
       }
     } else {
       cardSugestao.style.display = "none";
@@ -1847,9 +1859,405 @@ function precoParaCampo(valor) {
   return Number(valor).toFixed(2).replace(".", ",");
 }
 
+// ============================================================
+// MEUS PRATOS (CATÁLOGO DO DONO): especiais e sugestões com foto
+// catalogoPratos/<id> = { tipo: "especial" | "sugestao", nome, desc, preco, mini, criadoEm }
+// fotosPratos/<id>    = "data:image/jpeg;base64,..." (foto já reduzida no celular)
+// A foto fica separada para o cardápio continuar leve: o cliente só baixa a do prato de hoje.
+// ============================================================
+let catalogoPratos = {};
+let catalogoEspecialRascunho = null;   // { id, nome } escolhido em "Usar hoje" (ainda não salvo)
+let catalogoSugestaoRascunho = null;   // { id } escolhido em "Usar hoje" (ainda não salvo)
+let textoSugestaoAoAbrir = "";
+let catalogoEdicaoId = null;
+let catalogoFotoNova = null;           // { foto, mini } da foto escolhida no formulário
+let catalogoProcessandoFoto = false;
+let catalogoSalvando = false;
+let catalogoEscutando = false;
+const cacheFotosCatalogo = {};
+
+function idPratoValido(id) {
+  return typeof id === "string" && /^[-\w]{1,60}$/.test(id);
+}
+
+// Mostra na tela do cliente a foto de um prato cadastrado pelo dono
+function mostrarFotoDoCatalogo(imgId, fotoId, fallback) {
+  const img = document.getElementById(imgId);
+  if (!img || !idPratoValido(fotoId)) return;
+  img.dataset.fotoId = fotoId;
+  if (cacheFotosCatalogo[fotoId]) {
+    if (img.src !== cacheFotosCatalogo[fotoId]) img.src = cacheFotosCatalogo[fotoId];
+    return;
+  }
+  if (fallback) img.src = fallback;
+  database.ref("fotosPratos/" + fotoId).once("value").then((snap) => {
+    const foto = snap.val();
+    if (typeof foto === "string" && foto.indexOf("data:image/") === 0) {
+      cacheFotosCatalogo[fotoId] = foto;
+      if (img.dataset.fotoId === fotoId) img.src = foto;
+    }
+  }).catch(() => {});
+}
+
+// Reduz a foto no próprio celular antes de enviar (foto de câmera tem vários MB)
+function reduzirImagem(arquivo, ladoMax, qualidade) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(arquivo);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let w = img.naturalWidth;
+        let h = img.naturalHeight;
+        if (!w || !h) throw new Error("Imagem vazia.");
+        const escala = Math.min(1, ladoMax / Math.max(w, h));
+        w = Math.max(1, Math.round(w * escala));
+        h = Math.max(1, Math.round(h * escala));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL("image/jpeg", qualidade));
+      } catch (erro) {
+        URL.revokeObjectURL(url);
+        reject(erro);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Não foi possível abrir essa imagem. Tente outra foto."));
+    };
+    img.src = url;
+  });
+}
+
+async function prepararFotoDoPrato(arquivo) {
+  const tentativas = [[900, 0.8], [900, 0.7], [800, 0.6], [700, 0.55]];
+  let foto = "";
+  for (const [lado, qualidade] of tentativas) {
+    foto = await reduzirImagem(arquivo, lado, qualidade);
+    if (foto.length <= 160000) break;
+  }
+  if (foto.length > 400000) throw new Error("A foto ficou grande demais. Tente outra.");
+  const mini = await reduzirImagem(arquivo, 96, 0.6);
+  return { foto, mini };
+}
+
+function catAviso(texto, cor) {
+  const el = document.getElementById("cat-aviso");
+  if (!el) return;
+  el.style.color = cor || "#555";
+  el.textContent = texto || "";
+}
+
+function prepararCatalogoPratosAdmin() {
+  textoSugestaoAoAbrir = document.getElementById("admin-desc-sugestao").value;
+  catalogoEspecialRascunho = null;
+  catalogoSugestaoRascunho = null;
+
+  if (!document.getElementById("admin-catalogo-pratos")) {
+    const ancora = document.getElementById("admin-desc-especial").parentNode;
+    const box = document.createElement("div");
+    box.id = "admin-catalogo-pratos";
+    box.style.cssText = "background:#fff7e6; border:1px solid #ffd591; border-radius:8px; padding:12px; margin-bottom:15px;";
+    box.innerHTML = `
+      <h3 style="font-size:1rem; color:#d9381e; margin:0 0 4px 0;">🍽️ Meus Pratos (cadastre com foto)</h3>
+      <p style="font-size:0.82rem; color:#555; margin:0 0 10px 0;">Cadastre um prato novo <strong>uma vez só</strong>, com nome, descrição e foto. Ele fica salvo aqui e, nos outros dias, é só clicar em <strong>Usar hoje</strong>.</p>
+
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+        <select id="cat-tipo" style="flex:1 1 200px; padding:9px; border:1px solid #ccc; border-radius:4px; font-size:0.9rem;">
+          <option value="especial">⭐ Especial do Dia</option>
+          <option value="sugestao">👨‍🍳 Sugestão do Chef (R$ 25,00)</option>
+        </select>
+        <input type="text" id="cat-preco" inputmode="decimal" placeholder="Preço R$ (ex: 38,00)" style="flex:1 1 140px; padding:9px; border:1px solid #ccc; border-radius:4px; font-size:0.9rem;">
+      </div>
+      <input type="text" id="cat-nome" maxlength="80" placeholder="Nome do prato (ex: Strogonoff de Frango)" style="width:100%; padding:9px; border:1px solid #ccc; border-radius:4px; font-size:0.9rem; margin-bottom:6px;">
+      <input type="text" id="cat-desc" maxlength="200" placeholder="Descrição (o que vem no prato)" style="width:100%; padding:9px; border:1px solid #ccc; border-radius:4px; font-size:0.9rem; margin-bottom:6px;">
+
+      <label style="display:block; font-size:0.85rem; font-weight:bold; margin-bottom:4px;">📷 Foto do prato:</label>
+      <input type="file" id="cat-foto" accept="image/*" style="width:100%; margin-bottom:6px;">
+      <img id="cat-preview" alt="Pré-visualização" style="display:none; width:100%; max-width:300px; height:150px; object-fit:cover; border-radius:8px; border:1px solid #ddd; margin-bottom:6px;">
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" id="cat-btn-salvar" style="flex:2 1 180px; background:#28a745; color:#fff; border:none; border-radius:4px; padding:10px; font-weight:bold; cursor:pointer;">💾 Salvar prato</button>
+        <button type="button" id="cat-btn-cancelar" style="display:none; flex:1 1 90px; background:#6c757d; color:#fff; border:none; border-radius:4px; padding:10px; font-weight:bold; cursor:pointer;">Cancelar</button>
+      </div>
+      <div id="cat-aviso" style="font-size:0.85rem; margin-top:6px; min-height:1em;"></div>
+
+      <div id="cat-lista" style="margin-top:10px;"></div>
+    `;
+    ancora.insertAdjacentElement("afterend", box);
+
+    const tipo = document.getElementById("cat-tipo");
+    tipo.addEventListener("change", ajustarCampoPrecoCatalogo);
+    ["cat-nome", "cat-desc", "cat-preco"].forEach((id) => {
+      document.getElementById(id).addEventListener("keydown", (e) => {
+        if (e.key === "Enter") e.preventDefault();
+      });
+    });
+    document.getElementById("cat-foto").addEventListener("change", aoEscolherFotoDoPrato);
+    document.getElementById("cat-btn-salvar").addEventListener("click", salvarPratoCatalogo);
+    document.getElementById("cat-btn-cancelar").addEventListener("click", limparFormularioCatalogo);
+    document.getElementById("cat-lista").addEventListener("click", aoClicarListaCatalogo);
+    ajustarCampoPrecoCatalogo();
+  }
+
+  limparFormularioCatalogo();
+
+  if (!catalogoEscutando) {
+    catalogoEscutando = true;
+    database.ref("catalogoPratos").on("value", (snap) => {
+      catalogoPratos = snap.val() || {};
+      renderizarListaCatalogo();
+    }, (erro) => {
+      catalogoEscutando = false;
+      catAviso("Não consegui carregar os pratos salvos: " + erro.message, "#c00");
+    });
+  } else {
+    renderizarListaCatalogo();
+  }
+}
+
+function ajustarCampoPrecoCatalogo() {
+  const tipo = document.getElementById("cat-tipo").value;
+  const preco = document.getElementById("cat-preco");
+  preco.style.display = tipo === "especial" ? "block" : "none";
+  if (tipo === "especial" && !preco.value) preco.value = precoParaCampo(PRECO_ESPECIAL_PADRAO);
+}
+
+function limparFormularioCatalogo() {
+  catalogoEdicaoId = null;
+  catalogoFotoNova = null;
+  document.getElementById("cat-tipo").value = "especial";
+  document.getElementById("cat-tipo").disabled = false;
+  document.getElementById("cat-nome").value = "";
+  document.getElementById("cat-desc").value = "";
+  document.getElementById("cat-preco").value = precoParaCampo(PRECO_ESPECIAL_PADRAO);
+  document.getElementById("cat-foto").value = "";
+  const prev = document.getElementById("cat-preview");
+  prev.style.display = "none";
+  prev.removeAttribute("src");
+  document.getElementById("cat-btn-salvar").textContent = "💾 Salvar prato";
+  document.getElementById("cat-btn-cancelar").style.display = "none";
+  ajustarCampoPrecoCatalogo();
+}
+
+async function aoEscolherFotoDoPrato(evento) {
+  const arquivo = evento.target.files && evento.target.files[0];
+  if (!arquivo) return;
+  if (arquivo.type && arquivo.type.indexOf("image/") !== 0) {
+    catAviso("Esse arquivo não é uma foto.", "#c00");
+    evento.target.value = "";
+    return;
+  }
+  catalogoProcessandoFoto = true;
+  catAviso("Preparando a foto...", "#555");
+  try {
+    catalogoFotoNova = await prepararFotoDoPrato(arquivo);
+    const prev = document.getElementById("cat-preview");
+    prev.src = catalogoFotoNova.foto;
+    prev.style.display = "block";
+    catAviso("Foto pronta (" + Math.round(catalogoFotoNova.foto.length * 0.75 / 1024) + " KB). No cardápio ela aparece cortada como na pré-visualização.", "#2e7d32");
+  } catch (erro) {
+    catalogoFotoNova = null;
+    catAviso(erro.message || "Não consegui usar essa foto.", "#c00");
+  }
+  catalogoProcessandoFoto = false;
+}
+
+function salvarPratoCatalogo() {
+  if (catalogoSalvando) return;
+  if (catalogoProcessandoFoto) {
+    catAviso("Espere a foto terminar de carregar e clique de novo.", "#c00");
+    return;
+  }
+  const tipo = document.getElementById("cat-tipo").value === "sugestao" ? "sugestao" : "especial";
+  const nome = document.getElementById("cat-nome").value.trim();
+  const desc = document.getElementById("cat-desc").value.trim();
+  if (nome.length < 2) {
+    catAviso("Escreva o nome do prato.", "#c00");
+    return;
+  }
+
+  let preco = 0;
+  if (tipo === "especial") {
+    const texto = document.getElementById("cat-preco").value.trim();
+    const v = texto ? lerValorEmReais(texto) : PRECO_ESPECIAL_PADRAO;
+    if (v === null || v <= 0) {
+      catAviso("Preço inválido. Escreva só o valor, por exemplo 38,00.", "#c00");
+      return;
+    }
+    preco = Math.round(v * 100) / 100;
+  }
+
+  const anterior = catalogoEdicaoId ? catalogoPratos[catalogoEdicaoId] : null;
+  if (!catalogoFotoNova && !anterior) {
+    catAviso("Escolha a foto do prato.", "#c00");
+    return;
+  }
+
+  const id = catalogoEdicaoId || database.ref("catalogoPratos").push().key;
+  const meta = {
+    tipo: tipo,
+    nome: nome,
+    desc: desc,
+    preco: preco,
+    mini: catalogoFotoNova ? catalogoFotoNova.mini : (anterior && anterior.mini) || "",
+    criadoEm: (anterior && anterior.criadoEm) || Date.now()
+  };
+  const gravar = { ["catalogoPratos/" + id]: meta };
+  if (catalogoFotoNova) gravar["fotosPratos/" + id] = catalogoFotoNova.foto;
+
+  catalogoSalvando = true;
+  document.getElementById("cat-btn-salvar").disabled = true;
+  catAviso("Salvando...", "#555");
+  database.ref().update(gravar).then(() => {
+    if (catalogoFotoNova) cacheFotosCatalogo[id] = catalogoFotoNova.foto;
+    const editou = !!catalogoEdicaoId;
+    limparFormularioCatalogo();
+    catAviso(editou
+      ? "Prato atualizado! Se ele está no cardápio de hoje, clique em Usar hoje e depois em Salvar Alterações."
+      : "Prato salvo! Ele está na lista abaixo. Clique em Usar hoje quando quiser colocá-lo no cardápio.", "#2e7d32");
+  }).catch((erro) => {
+    catAviso("Não foi possível salvar: " + erro.message, "#c00");
+  }).then(() => {
+    catalogoSalvando = false;
+    document.getElementById("cat-btn-salvar").disabled = false;
+  });
+}
+
+function renderizarListaCatalogo() {
+  const lista = document.getElementById("cat-lista");
+  if (!lista) return;
+  const ids = Object.keys(catalogoPratos).sort((a, b) =>
+    String(catalogoPratos[a].nome || "").localeCompare(String(catalogoPratos[b].nome || ""), "pt-BR"));
+  if (!ids.length) {
+    lista.innerHTML = `<p style="font-size:0.85rem; color:#888; margin:0;">Nenhum prato cadastrado ainda.</p>`;
+    return;
+  }
+  lista.innerHTML = `<strong style="font-size:0.9rem;">Pratos salvos:</strong>` + ids.map((id) => {
+    const p = catalogoPratos[id];
+    const ehEspecial = p.tipo !== "sugestao";
+    const mini = typeof p.mini === "string" && p.mini.indexOf("data:image/") === 0
+      ? `<img src="${esc(p.mini)}" alt="" style="width:52px; height:52px; object-fit:cover; border-radius:6px; flex:none;">`
+      : `<div style="width:52px; height:52px; background:#eee; border-radius:6px; flex:none;"></div>`;
+    const etiqueta = ehEspecial ? `⭐ Especial · ${esc(formatarReais(p.preco || PRECO_ESPECIAL_PADRAO))}` : "👨‍🍳 Sugestão do Chef";
+    const emUso = (ehEspecial && cardapioDia.especialFotoId === id) || (!ehEspecial && cardapioDia.sugestaoFotoId === id)
+      ? ` <span style="background:#28a745; color:#fff; border-radius:10px; padding:1px 7px; font-size:0.72rem;">no cardápio</span>` : "";
+    return `
+      <div style="display:flex; gap:8px; align-items:center; background:#fff; border:1px solid #eee; border-radius:8px; padding:6px; margin-top:6px;">
+        ${mini}
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:bold; font-size:0.9rem; overflow-wrap:anywhere;">${esc(p.nome)}${emUso}</div>
+          <div style="font-size:0.75rem; color:#666;">${etiqueta}</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:4px; flex:none;">
+          <button type="button" data-acao="usar" data-id="${esc(id)}" style="background:#28a745; color:#fff; border:none; border-radius:4px; padding:6px 8px; font-size:0.8rem; font-weight:bold; cursor:pointer;">✅ Usar hoje</button>
+          <div style="display:flex; gap:4px;">
+            <button type="button" data-acao="editar" data-id="${esc(id)}" style="flex:1; background:#0d6efd; color:#fff; border:none; border-radius:4px; padding:5px; font-size:0.8rem; cursor:pointer;">✏️</button>
+            <button type="button" data-acao="excluir" data-id="${esc(id)}" style="flex:1; background:#dc3545; color:#fff; border:none; border-radius:4px; padding:5px; font-size:0.8rem; cursor:pointer;">🗑️</button>
+          </div>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function aoClicarListaCatalogo(evento) {
+  const botao = evento.target.closest("button[data-acao]");
+  if (!botao) return;
+  const id = botao.getAttribute("data-id");
+  if (!catalogoPratos[id]) return;
+  const acao = botao.getAttribute("data-acao");
+  if (acao === "usar") usarPratoCatalogo(id);
+  if (acao === "editar") editarPratoCatalogo(id);
+  if (acao === "excluir") excluirPratoCatalogo(id);
+}
+
+function usarPratoCatalogo(id) {
+  const p = catalogoPratos[id];
+  if (!p) return;
+  if (p.tipo === "sugestao") {
+    const campo = document.getElementById("admin-desc-sugestao");
+    campo.value = p.nome + (p.desc ? ": " + p.desc : "");
+    document.getElementById("admin-img-sugestao").value = "";
+    const sel = document.getElementById("admin-select-sugestao");
+    if (sel) sel.value = "";
+    catalogoSugestaoRascunho = { id: id };
+    catAviso("✅ \"" + p.nome + "\" escolhida como Sugestão do Chef. Agora clique em Salvar Alterações no fim da tela.", "#2e7d32");
+    campo.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else {
+    const campo = document.getElementById("admin-desc-especial");
+    campo.value = p.desc || "";
+    document.getElementById("admin-img-especial").value = "";
+    document.getElementById("admin-preco-especial").value = precoParaCampo(p.preco || PRECO_ESPECIAL_PADRAO);
+    const sel = document.getElementById("admin-select-especial");
+    if (sel) sel.value = "-1";
+    catalogoEspecialRascunho = { id: id, nome: p.nome };
+    catAviso("✅ \"" + p.nome + "\" escolhido como Especial do Dia. Agora clique em Salvar Alterações no fim da tela.", "#2e7d32");
+    campo.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  renderizarListaCatalogo();
+}
+
+function editarPratoCatalogo(id) {
+  const p = catalogoPratos[id];
+  if (!p) return;
+  limparFormularioCatalogo();
+  catalogoEdicaoId = id;
+  document.getElementById("cat-tipo").value = p.tipo === "sugestao" ? "sugestao" : "especial";
+  document.getElementById("cat-tipo").disabled = true;
+  document.getElementById("cat-nome").value = p.nome || "";
+  document.getElementById("cat-desc").value = p.desc || "";
+  document.getElementById("cat-preco").value = precoParaCampo(p.preco || PRECO_ESPECIAL_PADRAO);
+  ajustarCampoPrecoCatalogo();
+  document.getElementById("cat-btn-salvar").textContent = "💾 Salvar alterações do prato";
+  document.getElementById("cat-btn-cancelar").style.display = "block";
+  const prev = document.getElementById("cat-preview");
+  if (cacheFotosCatalogo[id]) {
+    prev.src = cacheFotosCatalogo[id];
+    prev.style.display = "block";
+  } else if (p.mini) {
+    prev.src = p.mini;
+    prev.style.display = "block";
+    database.ref("fotosPratos/" + id).once("value").then((snap) => {
+      const foto = snap.val();
+      if (typeof foto === "string" && foto.indexOf("data:image/") === 0) {
+        cacheFotosCatalogo[id] = foto;
+        if (catalogoEdicaoId === id && !catalogoFotoNova) prev.src = foto;
+      }
+    }).catch(() => {});
+  }
+  catAviso("Editando \"" + p.nome + "\". Para trocar a foto, escolha outra; senão deixe como está.", "#555");
+  document.getElementById("cat-nome").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function excluirPratoCatalogo(id) {
+  const p = catalogoPratos[id];
+  if (!p) return;
+  const ativo = cardapioDia.especialFotoId === id || cardapioDia.sugestaoFotoId === id;
+  const aviso = ativo ? "\n\nEle está no cardápio de hoje: o texto continua, mas a foto sai." : "";
+  if (!confirm("Excluir o prato \"" + p.nome + "\" e a foto dele?" + aviso)) return;
+  const gravar = { ["catalogoPratos/" + id]: null, ["fotosPratos/" + id]: null };
+  if (cardapioDia.especialFotoId === id) gravar["cardapioDia/especialFotoId"] = "";
+  if (cardapioDia.sugestaoFotoId === id) gravar["cardapioDia/sugestaoFotoId"] = "";
+  database.ref().update(gravar).then(() => {
+    delete cacheFotosCatalogo[id];
+    if (catalogoEspecialRascunho && catalogoEspecialRascunho.id === id) catalogoEspecialRascunho = null;
+    if (catalogoSugestaoRascunho && catalogoSugestaoRascunho.id === id) catalogoSugestaoRascunho = null;
+    if (catalogoEdicaoId === id) limparFormularioCatalogo();
+    catAviso("Prato excluído.", "#555");
+  }).catch((erro) => {
+    catAviso("Não foi possível excluir: " + erro.message, "#c00");
+  });
+}
+
 function aplicarEspecialEscolhido(indice) {
   const especial = BANCO_ESPECIAIS[indice];
   if (!especial) return;
+  catalogoEspecialRascunho = null;
   document.getElementById("admin-desc-especial").value = especial.desc;
   document.getElementById("admin-img-especial").value = especial.img;
   const campoPreco = document.getElementById("admin-preco-especial");
@@ -2518,6 +2926,7 @@ function abrirAdmin() {
       selectSugestaoAdmin.onchange = function() {
         if (this.value !== "") {
           document.getElementById("admin-desc-sugestao").value = this.value;
+          catalogoSugestaoRascunho = null;
         }
       };
 
@@ -2619,6 +3028,8 @@ function abrirAdmin() {
     renderizarExtrasAdmin("carnes");
     renderizarExtrasAdmin("guarnicoes");
 
+    prepararCatalogoPratosAdmin();
+
     mudarAbaAdmin('config');
     document.getElementById("modal-admin").style.display = "flex";
   } else if (senha !== null) {
@@ -2677,6 +3088,19 @@ function salvarDadosAdmin(event) {
   const idxEspecial = selectEspecial ? parseInt(selectEspecial.value) : -1;
   if (idxEspecial >= 0) {
     cardapioDia.especialNome = BANCO_ESPECIAIS[idxEspecial].nome;
+    cardapioDia.especialFotoId = "";
+  } else if (catalogoEspecialRascunho) {
+    cardapioDia.especialNome = catalogoEspecialRascunho.nome;
+    cardapioDia.especialFotoId = catalogoEspecialRascunho.id;
+  }
+
+  if (catalogoSugestaoRascunho) {
+    cardapioDia.sugestaoFotoId = catalogoSugestaoRascunho.id;
+  } else if (!cardapioDia.sugestaoFotoId) {
+    cardapioDia.sugestaoFotoId = "";
+  } else if (document.getElementById("admin-desc-sugestao").value !== textoSugestaoAoAbrir) {
+    // o dono digitou/escolheu outro texto: a foto do prato antigo não vale mais
+    cardapioDia.sugestaoFotoId = "";
   }
 
   cardapioDia.especialDia = document.getElementById("admin-desc-especial").value;
