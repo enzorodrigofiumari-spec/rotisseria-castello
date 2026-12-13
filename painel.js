@@ -1072,7 +1072,92 @@ function mudarAbaAdmin(aba) {
     document.getElementById(idBtn).style.background = nome === aba ? cor : "#6c757d";
   });
   if (aba === "bebidas") renderizarBebidasAdmin();
-  if (aba === "relatorio") carregarRelatorioVendas();
+  if (aba === "relatorio") { carregarRelatorioVendas(); prepararBackupPedidos(); }
+}
+
+// ==========================================================================
+// BACKUP DOS PEDIDOS EM PLANILHA (CSV que abre no Excel / Google Planilhas)
+// ==========================================================================
+function prepararBackupPedidos() {
+  const de = document.getElementById("backup-de");
+  const ate = document.getElementById("backup-ate");
+  const hoje = new Date();
+  if (de && !de.value) de.value = dataLocalISO(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
+  if (ate && !ate.value) ate.value = dataLocalISO(hoje);
+}
+
+// Célula segura: aspas duplicadas, sem quebra de linha e sem fórmula escondida (=, +, -, @)
+function celulaCsv(valor) {
+  let t = valor === null || valor === undefined ? "" : String(valor);
+  t = t.replace(/[\r\n]+/g, " ").trim();
+  if (/^[=+\-@\t]/.test(t) && !/^-?\d+([.,]\d+)?$/.test(t)) t = "'" + t;
+  return '"' + t.replace(/"/g, '""') + '"';
+}
+
+function numeroCsv(v) {
+  if (v === null || v === undefined || v === "" || isNaN(Number(v))) return '""';
+  return '"' + Number(v).toFixed(2).replace(".", ",") + '"';
+}
+
+function csvDosPedidos(lista) {
+  const cab = ["Data", "Nº do pedido", "Hora", "Cliente", "Tipo", "Endereço", "Horário desejado", "Pagamento", "Troco para (R$)", "Itens", "Detalhes dos itens", "Subtotal (R$)", "Taxa de entrega (R$)", "Total (R$)", "Impresso"];
+  const linhas = [cab.map(celulaCsv).join(";")];
+  lista.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+  lista.forEach((p) => {
+    const itens = itensDoPedido(p).map((i) => i.nome).join(" + ");
+    const detalhes = (p.itensDetalhados || (p.itens ? [p.itens] : [])).join(" || ");
+    const partes = String(p.data || "").split("-");
+    const dataBr = partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : (p.data || "");
+    linhas.push([
+      celulaCsv(dataBr), celulaCsv(p.numeroPedido), celulaCsv(p.dataHora), celulaCsv(p.nome), celulaCsv(p.tipo),
+      celulaCsv(p.enderecoCompleto), celulaCsv(p.horarioDesejado), celulaCsv(p.pagamento), numeroCsv(p.trocoPara),
+      celulaCsv(itens), celulaCsv(detalhes), numeroCsv(p.subtotal), numeroCsv(p.taxaEntrega), numeroCsv(p.total),
+      celulaCsv(p.impresso === true ? "Sim" : "Não")
+    ].join(";"));
+  });
+  // BOM para o Excel entender os acentos; separador ; para o Excel em português
+  return "\ufeff" + linhas.join("\r\n") + "\r\n";
+}
+
+function baixarArquivoTexto(nome, texto) {
+  const blob = new Blob([texto], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+}
+
+function exportarPedidosPlanilha(modo) {
+  const aviso = document.getElementById("backup-aviso");
+  const msg = (t, cor) => { if (aviso) { aviso.style.color = cor || "#555"; aviso.innerText = t; } };
+  let ref;
+  let sufixo;
+  if (modo === "tudo") {
+    ref = database.ref("pedidos").orderByChild("id");
+    sufixo = "todos";
+  } else {
+    const de = (document.getElementById("backup-de").value || "").trim();
+    const ate = (document.getElementById("backup-ate").value || "").trim();
+    if (!de || !ate) { msg("Escolha as duas datas (De e até).", "#dc3545"); return; }
+    if (de > ate) { msg("A data inicial não pode ser depois da final.", "#dc3545"); return; }
+    const [a1, m1, d1] = de.split("-").map(Number);
+    const [a2, m2, d2] = ate.split("-").map(Number);
+    const inicio = new Date(a1, m1 - 1, d1, 0, 0, 0, 0).getTime();
+    const fim = new Date(a2, m2 - 1, d2 + 1, 0, 0, 0, 0).getTime() - 1;
+    ref = database.ref("pedidos").orderByChild("id").startAt(inicio).endAt(fim);
+    sufixo = de === ate ? de : `${de}_a_${ate}`;
+  }
+  msg("Buscando os pedidos...");
+  ref.once("value").then((snap) => {
+    const lista = [];
+    snap.forEach((filho) => { lista.push(filho.val()); });
+    if (!lista.length) { msg("Nenhum pedido encontrado neste período.", "#dc3545"); return; }
+    baixarArquivoTexto(`pedidos-castello-${sufixo}.csv`, csvDosPedidos(lista));
+    msg(`✅ ${lista.length} pedido${lista.length > 1 ? "s" : ""} baixado${lista.length > 1 ? "s" : ""}. Procure o arquivo na pasta Downloads.`, "#198754");
+  }).catch((erro) => msg("Não foi possível baixar: " + erro.message, "#dc3545"));
 }
 
 // ==========================================================================

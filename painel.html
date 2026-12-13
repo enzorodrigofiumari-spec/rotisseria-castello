@@ -197,6 +197,23 @@
 
         <button type="button" onclick="imprimirRelatorioDia()" style="width: 100%; background: #0d6efd; color: #fff; border: none; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; margin-bottom: 15px;">🖨️ Imprimir Relatório do Dia</button>
 
+        <!-- BACKUP DOS PEDIDOS EM PLANILHA -->
+        <div style="border: 1px solid #b6d4fe; background: #f1f7ff; border-radius: 8px; padding: 12px; margin-bottom: 15px;">
+          <strong style="color:#0d47a1;">💾 Backup dos pedidos (planilha)</strong>
+          <p style="font-size:0.85rem; color:#555; margin:4px 0 8px 0;">Baixa os pedidos num arquivo que abre no <strong>Excel</strong> ou no <strong>Google Planilhas</strong>. Faça de vez em quando e guarde o arquivo (por exemplo no e-mail ou no Google Drive).</p>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px;">
+            <label for="backup-de" style="font-size:0.85rem;">De</label>
+            <input type="date" id="backup-de" style="padding:7px; border:1px solid #ccc; border-radius:4px;">
+            <label for="backup-ate" style="font-size:0.85rem;">até</label>
+            <input type="date" id="backup-ate" style="padding:7px; border:1px solid #ccc; border-radius:4px;">
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button type="button" id="btn-backup-periodo" onclick="exportarPedidosPlanilha('periodo')" style="flex:1 1 180px; background:#0d6efd; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">⬇️ Baixar este período</button>
+            <button type="button" id="btn-backup-tudo" onclick="exportarPedidosPlanilha('tudo')" style="flex:1 1 180px; background:#198754; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">⬇️ Baixar TODOS os pedidos</button>
+          </div>
+          <div id="backup-aviso" style="font-size:0.85rem; margin-top:8px; color:#555;"></div>
+        </div>
+
         <!-- RESUMO DO DIA: formas de pagamento e o que saiu -->
         <div id="rel-resumo-dia"></div>
 
