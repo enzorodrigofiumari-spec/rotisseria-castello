@@ -91,9 +91,30 @@
           <div class="form-group" style="margin-bottom: 15px;">
             <label><strong>Status da Loja:</strong></label>
             <select id="admin-status" style="width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 4px;">
-              <option value="Aberto">Aberto para Pedidos</option>
-              <option value="Fechado">Fechado no Momento</option>
+              <option value="Automatico">🕒 Automático (abre e fecha sozinha pelo horário abaixo)</option>
+              <option value="Aberto">Aberto para Pedidos (manual: fica aberta até eu mudar)</option>
+              <option value="Fechado">Fechado no Momento (manual: fica fechada até eu mudar)</option>
             </select>
+          </div>
+
+          <div id="box-horario-auto" style="margin-bottom: 15px; padding: 10px; background: #f8f9fa; border: 1px solid #e3e6e8; border-radius: 6px;">
+            <strong>🕒 Horário do modo Automático</strong>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0;">
+              <label for="admin-horario-abre">Abre às</label>
+              <input type="time" id="admin-horario-abre" style="padding:7px; border:1px solid #ccc; border-radius:4px;">
+              <label for="admin-horario-fecha">fecha às</label>
+              <input type="time" id="admin-horario-fecha" style="padding:7px; border:1px solid #ccc; border-radius:4px;">
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:0.9rem;">
+              <label><input type="checkbox" class="admin-dia-aberto" value="1"> Seg</label>
+              <label><input type="checkbox" class="admin-dia-aberto" value="2"> Ter</label>
+              <label><input type="checkbox" class="admin-dia-aberto" value="3"> Qua</label>
+              <label><input type="checkbox" class="admin-dia-aberto" value="4"> Qui</label>
+              <label><input type="checkbox" class="admin-dia-aberto" value="5"> Sex</label>
+              <label><input type="checkbox" class="admin-dia-aberto" value="6"> Sáb</label>
+              <label><input type="checkbox" class="admin-dia-aberto" value="0"> Dom</label>
+            </div>
+            <small style="display:block; color:#666; margin-top:6px;">Só vale quando o status acima estiver em "Automático". Para fechar mais cedo num dia especial, escolha "Fechado no Momento" e salve; depois volte para "Automático".</small>
           </div>
 
           <hr style="margin: 15px 0; border: 0; border-top: 1px solid #eee;">

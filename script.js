@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   configurarOpcaoPagamentoConta();
   configurarBuscaCep();
   carregarDadosClienteSalvos();
+  setInterval(atualizarStatusLoja, 30000);
 
   ["cliente-cep", "cliente-rua", "cliente-numero", "cliente-bairro-nome"].forEach((id) => {
     const campo = document.getElementById(id);
@@ -461,18 +462,31 @@ function atualizarInterface() {
     boxFeijoada.style.display = "none";
   }
 
+  atualizarStatusLoja();
+}
+
+// Status "Aberto/Fechado" e horário de funcionamento (reavaliado a cada 30 s: a loja abre e fecha sozinha)
+function atualizarStatusLoja() {
   const statusElement = document.getElementById("status-loja");
-  if (cardapioDia.statusLoja === "Aberto") {
-    statusElement.className = "badge badge-aberto";
-    statusElement.innerText = "Aberto para Pedidos";
-  } else {
-    statusElement.className = "badge badge-fechado";
-    statusElement.innerText = "Fechado no Momento";
+  const automatico = cardapioDia.statusLoja === "Automatico";
+  const h = horarioDaLoja();
+  if (statusElement) {
+    if (lojaAbertaAgora()) {
+      statusElement.className = "badge badge-aberto";
+      statusElement.innerText = "Aberto para Pedidos";
+    } else {
+      statusElement.className = "badge badge-fechado";
+      statusElement.innerText = automatico ? `Fechado no Momento (atendemos das ${h.abre} às ${h.fecha})` : "Fechado no Momento";
+    }
+  }
+  if (automatico) {
+    const linha = document.querySelector(".horario-funcionamento");
+    if (linha) linha.innerText = `🕒 ${textoDiasAbertos(h.dias)}: ${h.abre} às ${h.fecha}`;
   }
 }
 
 function abrirModalPanqueca(nomeItem, preco) {
-  if (cardapioDia.statusLoja !== "Aberto") {
+  if (!lojaAbertaAgora()) {
     alert("Desculpe, a loja está fechada no momento!");
     return;
   }
@@ -667,7 +681,7 @@ function textoAdicional(a) {
 }
 
 function abrirModalMontar(idMarmita) {
-  if (cardapioDia.statusLoja !== "Aberto") {
+  if (!lojaAbertaAgora()) {
     alert("Desculpe, a loja esta fechada no momento!");
     return;
   }
@@ -923,7 +937,7 @@ function confirmarMontagemMarmita() {
 }
 
 function adicionarDireto(nome, preco) {
-  if (cardapioDia.statusLoja !== "Aberto") {
+  if (!lojaAbertaAgora()) {
     alert("Loja fechada!");
     return;
   }
@@ -1173,6 +1187,13 @@ function trocarPagamento() {
 function finalizarPedido() {
   if (carrinho.length === 0) {
     alert("Adicione pelo menos um prato ao carrinho!");
+    return;
+  }
+  if (!lojaAbertaAgora()) {
+    const h = horarioDaLoja();
+    alert(cardapioDia.statusLoja === "Automatico"
+      ? `A loja está fechada no momento. Atendemos das ${h.abre} às ${h.fecha}.`
+      : "A loja está fechada no momento!");
     return;
   }
 

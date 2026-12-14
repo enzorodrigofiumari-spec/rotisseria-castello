@@ -912,6 +912,68 @@ function precoDe(chave) {
   return p > 0 ? p : precoPadraoDe(chave);
 }
 
+// ==========================================================================
+// HORÁRIO DE FUNCIONAMENTO AUTOMÁTICO
+// statusLoja: "Aberto" (sempre aberta), "Fechado" (sempre fechada) ou
+// "Automatico" (abre e fecha sozinha pelo horário e pelos dias configurados).
+// ==========================================================================
+const HORARIO_PADRAO = { abre: "08:00", fecha: "13:45", dias: [1, 2, 3, 4, 5, 6] };
+const NOMES_DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+function horarioValido(s) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ""));
+}
+
+function minutosDoHorario(s) {
+  const [h, m] = String(s).split(":").map(Number);
+  return h * 60 + m;
+}
+
+function horarioDaLoja() {
+  const dias = Array.isArray(cardapioDia.diasAbertos)
+    ? cardapioDia.diasAbertos.map(Number).filter((d) => d >= 0 && d <= 6)
+    : HORARIO_PADRAO.dias;
+  return {
+    abre: horarioValido(cardapioDia.horarioAbre) ? cardapioDia.horarioAbre : HORARIO_PADRAO.abre,
+    fecha: horarioValido(cardapioDia.horarioFecha) ? cardapioDia.horarioFecha : HORARIO_PADRAO.fecha,
+    dias: dias
+  };
+}
+
+// dia da semana (0 = domingo) e minutos desde 00:00, no horário de Brasília
+function agoraSaoPaulo() {
+  const base = agoraCorrigido();
+  try {
+    const partes = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(base);
+    const pega = (t) => (partes.find((p) => p.type === t) || {}).value;
+    const dia = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(pega("weekday"));
+    const h = parseInt(pega("hour"), 10);
+    const m = parseInt(pega("minute"), 10);
+    if (dia >= 0 && isFinite(h) && isFinite(m)) return { dia: dia, minutos: h * 60 + m };
+  } catch (e) { /* cai no relógio do aparelho */ }
+  return { dia: base.getDay(), minutos: base.getHours() * 60 + base.getMinutes() };
+}
+
+function lojaAbertaAgora() {
+  const s = cardapioDia.statusLoja;
+  if (s === "Aberto") return true;
+  if (s !== "Automatico") return false;
+  const h = horarioDaLoja();
+  const agora = agoraSaoPaulo();
+  if (!h.dias.includes(agora.dia)) return false;
+  return agora.minutos >= minutosDoHorario(h.abre) && agora.minutos < minutosDoHorario(h.fecha);
+}
+
+function textoDiasAbertos(dias) {
+  const d = Array.from(new Set(dias)).sort((a, b) => a - b);
+  const chave = d.join(",");
+  if (chave === "0,1,2,3,4,5,6") return "Todos os dias";
+  if (chave === "1,2,3,4,5,6") return "Segunda a Sábado";
+  if (chave === "1,2,3,4,5") return "Segunda a Sexta";
+  if (!d.length) return "Sem dias definidos";
+  return d.map((x) => NOMES_DIAS_CURTOS[x]).join(", ");
+}
+
 // PREÇO DA SUGESTÃO DO CHEF (o dono pode mudar pelo painel)
 const PRECO_SUGESTAO_PADRAO = 25.00;
 function precoDaSugestaoDoDia() {

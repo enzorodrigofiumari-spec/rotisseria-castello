@@ -771,6 +771,12 @@ function montarPainel() {
   {
     ativarAlertaPedidos();
     document.getElementById("admin-status").value = cardapioDia.statusLoja;
+    {
+      const h = horarioDaLoja();
+      document.getElementById("admin-horario-abre").value = h.abre;
+      document.getElementById("admin-horario-fecha").value = h.fecha;
+      document.querySelectorAll(".admin-dia-aberto").forEach((c) => { c.checked = h.dias.includes(Number(c.value)); });
+    }
 
     let checkFitAdmin = document.getElementById("admin-check-fit");
     let inputFitDesc = document.getElementById("admin-desc-fit");
@@ -1040,7 +1046,24 @@ function salvarDadosAdmin(event) {
     precoSugestaoNovo = Math.round(v * 100) / 100;
   }
 
-  cardapioDia.statusLoja = document.getElementById("admin-status").value;
+  const statusEscolhido = document.getElementById("admin-status").value;
+  const horaAbre = document.getElementById("admin-horario-abre").value;
+  const horaFecha = document.getElementById("admin-horario-fecha").value;
+  const diasEscolhidos = Array.from(document.querySelectorAll(".admin-dia-aberto")).filter((c) => c.checked).map((c) => Number(c.value));
+  if (statusEscolhido === "Automatico") {
+    if (!horarioValido(horaAbre) || !horarioValido(horaFecha) || minutosDoHorario(horaAbre) >= minutosDoHorario(horaFecha)) {
+      alert("Confira o horário do modo Automático: a hora de abrir precisa ser antes da hora de fechar.");
+      return;
+    }
+    if (!diasEscolhidos.length) {
+      alert("Marque pelo menos um dia da semana para o modo Automático.");
+      return;
+    }
+  }
+  cardapioDia.statusLoja = statusEscolhido;
+  if (horarioValido(horaAbre)) cardapioDia.horarioAbre = horaAbre;
+  if (horarioValido(horaFecha)) cardapioDia.horarioFecha = horaFecha;
+  cardapioDia.diasAbertos = diasEscolhidos.length ? diasEscolhidos : HORARIO_PADRAO.dias;
   
   const checkFit = document.getElementById("admin-check-fit");
   const inputFit = document.getElementById("admin-desc-fit");
