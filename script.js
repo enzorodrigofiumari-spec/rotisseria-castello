@@ -24,6 +24,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const selectEntrega = document.getElementById("cliente-bairro");
   if (selectEntrega) {
     selectEntrega.addEventListener("change", alternarExibicaoEndereco);
+    // o navegador pode lembrar "Retirada" ao recarregar a página: deixa a tela coerente
+    if (selectEntrega.value === "Retirada") alternarExibicaoEndereco();
   }
 });
 
@@ -141,7 +143,8 @@ function alternarExibicaoEndereco() {
 
   const camposInput = boxCampos.querySelectorAll("input");
 
-  if (selectEntrega.value === "Retirada") {
+  const ehRetirada = selectEntrega.value === "Retirada";
+  if (ehRetirada) {
     boxCampos.style.display = "none";
     camposInput.forEach(i => i.removeAttribute("required"));
   } else {
@@ -152,6 +155,19 @@ function alternarExibicaoEndereco() {
       }
     });
   }
+
+  // Horário: obrigatório nos dois casos. Entrega: mínimo 30 min. Retirada: mínimo 10 min.
+  const campoHorario = document.getElementById("cliente-horario");
+  const grupoHorario = document.getElementById("group-horario");
+  if (grupoHorario) {
+    const rotulo = grupoHorario.querySelector("label");
+    const aviso = grupoHorario.querySelector("small");
+    if (rotulo) rotulo.innerText = ehRetirada ? "Horário para Retirar *" : "Horário Desejado para Receber/Retirar *";
+    if (aviso) aviso.innerText = ehRetirada
+      ? "⚡ Retirada é mais rápida: o tempo mínimo de preparo é de 10 minutos!"
+      : "⏱️ Atenção: Nosso tempo estimado de preparo e entrega é de 30 a 40 minutos!";
+  }
+  if (campoHorario) campoHorario.setAttribute("required", "required");
   atualizarTotais();
   agendarCalculoTaxa();
 }
@@ -1075,7 +1091,12 @@ function finalizarPedido() {
 
   const diferencaMinutos = Math.round((tempoPedido - agora) / 60000);
 
-  if (diferencaMinutos < 25) { 
+  if (isRetirada && diferencaMinutos < 10) {
+    alert(`Atenção: Nosso tempo mínimo de preparo para retirada é de 10 minutos!\n\nSeu pedido foi feito às ${agora.getHours().toString().padStart(2, '0')}:${agora.getMinutes().toString().padStart(2, '0')}. Por favor, escolha um horário a partir de ${new Date(agora.getTime() + 10*60000).getHours().toString().padStart(2, '0')}:${new Date(agora.getTime() + 10*60000).getMinutes().toString().padStart(2, '0')}.`);
+    return;
+  }
+
+  if (!isRetirada && diferencaMinutos < 25) { 
     alert(`Atenção: Nosso tempo mínimo de preparo e entrega é de 30 a 40 minutos!\n\nSeu pedido foi feito às ${agora.getHours().toString().padStart(2, '0')}:${agora.getMinutes().toString().padStart(2, '0')}. Por favor, escolha um horário a partir de ${new Date(agora.getTime() + 30*60000).getHours().toString().padStart(2, '0')}:${new Date(agora.getTime() + 30*60000).getMinutes().toString().padStart(2, '0')}.`);
     return;
   }
@@ -1160,7 +1181,11 @@ function finalizarPedido() {
   let msg = `*NOVO PEDIDO${numeroPedido ? ' Nº ' + numeroPedido : ''} - ROTISSERIA CASTELLO*\n\n`;
   msg += `*ITENS DO PEDIDO:*\n${textoItens}`;
   msg += `*Tipo de Pedido:* ${entregaTexto}\n`;
-  msg += `*Horário Desejado:* *${horarioDesejado}* (Prazo est.: 30-40 min)\n`;
+  if (isRetirada) {
+    msg += `*Horário para Retirar:* *${horarioDesejado}* (Prazo est.: 10 min)\n`;
+  } else {
+    msg += `*Horário Desejado:* *${horarioDesejado}* (Prazo est.: 30-40 min)\n`;
+  }
   if (TAXA_ENTREGA_ATIVA && !isRetirada) {
     msg += `*Subtotal:* ${reais(subtotal)}\n`;
     msg += taxaOk

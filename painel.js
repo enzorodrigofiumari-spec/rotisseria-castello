@@ -1392,7 +1392,7 @@ function carregarRelatorioVendas() {
             <span style="background:#28a745; color:white; padding: 3px 8px; border-radius:4px; font-weight:bold;">${formatarReais(p.total)}</span>
           </div>
           <small style="display:block; color:#444; font-size: 0.85rem; margin-bottom: 4px;">• ${itensStr}</small>
-          <small style="display:block; color:#666; margin-bottom: 8px;">🛵 ${esc(p.tipo)}${textoTaxaPedido(p)} | 💳 ${esc(p.pagamento)} | 🕒 Entregar às: <strong>${esc(p.horarioDesejado)}</strong></small>
+          <small style="display:block; color:#666; margin-bottom: 8px;">🛵 ${esc(p.tipo)}${textoTaxaPedido(p)} | 💳 ${esc(p.pagamento)} | 🕒 ${p.horarioDesejado === "Livre" ? "Horário: <strong>LIVRE</strong>" : "Horário: <strong>" + esc(p.horarioDesejado) + "</strong>"}</small>
           ${p.enderecoCompleto ? `<small style="display:block; color:#666; margin-bottom: 8px;">📍 ${esc(p.enderecoCompleto)}</small>` : ''}
           ${p.reimpressoes ? `<small style="display:block; color:#b45309; margin-bottom: 6px;">🔁 Reimpresso ${esc(p.reimpressoes)}x${p.ultimaReimpressaoEm ? " (última às " + esc(p.ultimaReimpressaoEm) + ")" : ""}</small>` : ''}
           <div style="text-align: right; margin-top: 5px;">
@@ -1494,7 +1494,7 @@ function montarComandaHtml(p, segundaVia) {
       ${p.numeroPedido ? `<p style="text-align:center; font-size: 18pt;"><strong>PEDIDO Nº ${esc(p.numeroPedido)}</strong></p>` : ""}
       ${segundaVia ? `<p style="text-align:center; font-size: 12pt;"><strong>*** 2ª VIA - REIMPRESSÃO ***</strong></p>` : ""}
       ${linha}
-      <p style="font-size: 12pt;"><strong>HORÁRIO: ${esc(p.horarioDesejado)}</strong></p>
+      <p style="font-size: 12pt;"><strong>HORÁRIO: ${p.horarioDesejado === "Livre" ? "LIVRE (retirada rápida)" : esc(p.horarioDesejado)}</strong></p>
       <p>PEDIDO EM: ${esc(p.dataHora)}</p>
       <p>CLIENTE: ${esc(p.nome)}</p>
       <p>TIPO: ${esc(p.tipo)}</p>
@@ -1741,7 +1741,7 @@ function renderizarAlertas() {
       <div style="background:#fff3cd; border:2px solid #fd7e14; border-radius:8px; padding:10px; box-shadow:0 4px 14px rgba(0,0,0,0.35); color:#333;">
         <strong style="display:block;">🔔 Novo pedido${p.numeroPedido ? " Nº " + esc(p.numeroPedido) : ""}! ${esc(p.nome)} - ${formatarReais(p.total)}</strong>
         <small style="display:block; margin:4px 0 8px;">
-          ${esc(p.tipo)} | 🕒 para as <strong>${esc(p.horarioDesejado)}</strong>${qtdItens ? ` | ${qtdItens} item(ns)` : ""}
+          ${esc(p.tipo)} | 🕒 ${p.horarioDesejado === "Livre" ? "horário <strong>LIVRE</strong>" : "para as <strong>" + esc(p.horarioDesejado) + "</strong>"}${qtdItens ? ` | ${qtdItens} item(ns)` : ""}
         </small>
         <div style="display:flex; gap:8px;">
           <button type="button" onclick="imprimirPedidoDoAlerta('${key}')" style="flex:2; background:#28a745; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">🖨️ Imprimir</button>
