@@ -489,8 +489,48 @@ function confirmarRecheioPanqueca(recheio) {
     qtd: 1
   });
 
+  const nomeAdicionado = carrinho[carrinho.length - 1].nome;
   fecharModalPanqueca();
   renderizarCarrinho();
+  perguntarMaisOuFinalizar(nomeAdicionado);
+}
+
+// ==========================================================================
+// DEPOIS DE ADICIONAR UM PRATO: "Quer pedir mais alguma coisa ou finalizar?"
+// ==========================================================================
+function fecharPopupMaisItens() {
+  const ov = document.getElementById("popup-mais-itens");
+  if (ov) ov.style.display = "none";
+}
+
+function irParaFinalizarPedido() {
+  fecharPopupMaisItens();
+  const alvo = document.getElementById("carrinho-secao");
+  if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function perguntarMaisOuFinalizar(nomeItem) {
+  let ov = document.getElementById("popup-mais-itens");
+  if (!ov) {
+    ov = document.createElement("div");
+    ov.id = "popup-mais-itens";
+    document.body.appendChild(ov);
+    ov.onclick = function (e) { if (e.target === ov) fecharPopupMaisItens(); };
+  }
+  const qtd = carrinho.reduce((a, i) => a + (i.qtd || 1), 0);
+  const subtotal = carrinho.reduce((a, i) => a + i.preco * (i.qtd || 1), 0);
+  ov.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:100000; display:flex; align-items:center; justify-content:center; padding:16px;";
+  ov.innerHTML = `
+    <div style="background:#fff; border-radius:12px; padding:20px; max-width:380px; width:100%; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
+      <div style="font-size:2rem;">✅</div>
+      <h3 style="margin:6px 0; color:#28a745;">Adicionado ao pedido!</h3>
+      <p style="margin:0 0 6px 0; font-weight:bold;">${esc(nomeItem)}</p>
+      <p style="margin:0 0 14px 0; color:#666; font-size:0.9rem;">${qtd} ${qtd === 1 ? "item" : "itens"} no carrinho · Subtotal ${formatarReais(subtotal)}</p>
+      <p style="margin:0 0 12px 0; font-weight:bold;">Deseja pedir mais alguma coisa?</p>
+      <button type="button" onclick="fecharPopupMaisItens()" style="width:100%; background:#d9381e; color:#fff; border:none; padding:12px; border-radius:8px; font-weight:bold; font-size:1rem; cursor:pointer; margin-bottom:8px;">➕ Pedir mais</button>
+      <button type="button" onclick="irParaFinalizarPedido()" style="width:100%; background:#28a745; color:#fff; border:none; padding:12px; border-radius:8px; font-weight:bold; font-size:1rem; cursor:pointer;">✅ Finalizar pedido</button>
+    </div>
+  `;
 }
 
 function renderizarMarmitasCards() {
@@ -829,6 +869,7 @@ function confirmarMontagemMarmita() {
   carrinho.push(itemPronto);
   fecharModalMontar();
   renderizarCarrinho();
+  perguntarMaisOuFinalizar(itemPronto.nome);
 }
 
 function adicionarDireto(nome, preco) {
@@ -850,6 +891,8 @@ function adicionarDireto(nome, preco) {
     qtd: 1
   });
   renderizarCarrinho();
+  // bebidas: o cliente costuma pegar várias seguidas, então não interrompe
+  if (!bebida) perguntarMaisOuFinalizar(nome);
 }
 
 function renderizarCarrinho() {
