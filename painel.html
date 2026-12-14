@@ -74,9 +74,10 @@
 
     <div class="container">
       <div class="painel-conteudo">
-      <div style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px;">
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px;">
         <button type="button" onclick="mudarAbaAdmin('config')" id="btn-aba-config" style="flex: 1; padding: 10px; border: none; background: #d9381e; color: white; border-radius: 5px; font-weight: bold; cursor: pointer;">⚙️ Cardápio do Dia</button>
         <button type="button" onclick="mudarAbaAdmin('bebidas')" id="btn-aba-bebidas" style="flex: 1; padding: 10px; border: none; background: #6c757d; color: white; border-radius: 5px; font-weight: bold; cursor: pointer;">🥤 Bebidas</button>
+        <button type="button" onclick="mudarAbaAdmin('precos')" id="btn-aba-precos" style="flex: 1; padding: 10px; border: none; background: #6c757d; color: white; border-radius: 5px; font-weight: bold; cursor: pointer;">💲 Preços</button>
         <button type="button" onclick="mudarAbaAdmin('relatorio')" id="btn-aba-relatorio" style="flex: 1; padding: 10px; border: none; background: #6c757d; color: white; border-radius: 5px; font-weight: bold; cursor: pointer;">📊 Relatório de Vendas</button>
       </div>
 
@@ -167,6 +168,13 @@
         <div id="admin-resumo-bebidas" style="font-weight:bold; margin-bottom:8px;"></div>
         <button type="button" onclick="liberarTodasBebidas()" style="background:#fd7e14; color:#fff; border:none; border-radius:5px; padding:8px 14px; font-weight:bold; cursor:pointer;">↩️ Liberar todas as bebidas</button>
         <div id="admin-lista-bebidas" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- ABA: PREÇOS -->
+      <div id="aba-admin-precos" style="display: none;">
+        <h2 style="color: #fd7e14; margin: 0 0 6px 0;">💲 Preços</h2>
+        <p style="color:#555; margin-bottom:8px;">Aqui você muda o preço de <strong>marmitas, feijoada, kit feijoada, combos, marmitinha fit e adicionais</strong>. Escreva o valor novo no campo e saia do campo (ou aperte Enter): vale <strong>na hora</strong> para os clientes, sem precisar salvar. Para voltar ao preço original, clique em "↩ original".<br>O preço do <strong>Especial</strong> e da <strong>Sugestão do Chef</strong> fica na aba "Cardápio do Dia", e o das <strong>bebidas</strong> na aba "Bebidas". Pedidos antigos não mudam.</p>
+        <div id="admin-lista-precos" style="margin-top:10px;"></div>
       </div>
 
       <!-- ABA 2: RELATÓRIO DE VENDAS E HISTÓRICO DE PEDIDOS -->

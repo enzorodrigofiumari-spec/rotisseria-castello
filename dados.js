@@ -780,9 +780,9 @@ function migrarIndicesCardapio(dados) {
 // MARMITAS E CAMINHO DAS FOTOS DA PASTA img/
 // FEIJOADA (seção própria): tamanhos e preços. Para mudar um preço, edite aqui.
 const PRECOS_FEIJOADA = [
-  { nome: "Mini", ml: 500, preco: 25.00 },
-  { nome: "Média", ml: 750, preco: 29.00 },
-  { nome: "Grande", ml: 1000, preco: 33.00 }
+  { nome: "Mini", ml: 500, chave: "feijoadaMini", precoPadrao: 25.00, get preco() { return precoDe(this.chave); } },
+  { nome: "Média", ml: 750, chave: "feijoadaMedia", precoPadrao: 29.00, get preco() { return precoDe(this.chave); } },
+  { nome: "Grande", ml: 1000, chave: "feijoadaGrande", precoPadrao: 33.00, get preco() { return precoDe(this.chave); } }
 ];
 
 function nomeFeijoada(f) {
@@ -790,10 +790,10 @@ function nomeFeijoada(f) {
 }
 
 const MARMITAS_TIPOS = [
-  { id: 1, nome: "Marmita Mini (3 divisoes)", tamanho: "500ml", preco: 21.00, maxCarnes: 1, maxGuarnicoes: 1, img: "img/mini.png", fallbackImg: "https://images.unsplash.com/photo-1543339308-43e59d6b73a6?w=400" },
-  { id: 2, nome: "Marmitex Medio", tamanho: "Redondo 750ml", preco: 25.00, maxCarnes: 1, maxGuarnicoes: 2, img: "img/medio.png", fallbackImg: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400" },
-  { id: 3, nome: "Marmitex Grande", tamanho: "Redondo 1000ml", preco: 30.00, maxCarnes: 2, maxGuarnicoes: 2, img: "img/grande.png", fallbackImg: "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400" },
-  { id: 4, nome: "Marmita Executiva (3 divisoes)", tamanho: "1100ml", preco: 36.00, maxCarnes: 2, maxGuarnicoes: 2, img: "img/executiva.png", fallbackImg: "https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=400" }
+  { id: 1, nome: "Marmita Mini (3 divisoes)", tamanho: "500ml", precoPadrao: 21.00, get preco() { return precoDe("marmita1"); }, maxCarnes: 1, maxGuarnicoes: 1, img: "img/mini.png", fallbackImg: "https://images.unsplash.com/photo-1543339308-43e59d6b73a6?w=400" },
+  { id: 2, nome: "Marmitex Medio", tamanho: "Redondo 750ml", precoPadrao: 25.00, get preco() { return precoDe("marmita2"); }, maxCarnes: 1, maxGuarnicoes: 2, img: "img/medio.png", fallbackImg: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400" },
+  { id: 3, nome: "Marmitex Grande", tamanho: "Redondo 1000ml", precoPadrao: 30.00, get preco() { return precoDe("marmita3"); }, maxCarnes: 2, maxGuarnicoes: 2, img: "img/grande.png", fallbackImg: "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400" },
+  { id: 4, nome: "Marmita Executiva (3 divisoes)", tamanho: "1100ml", precoPadrao: 36.00, get preco() { return precoDe("marmita4"); }, maxCarnes: 2, maxGuarnicoes: 2, img: "img/executiva.png", fallbackImg: "https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=400" }
 ];
 
 // ESTADO PADRÃO DO CARDÁPIO ATIVO
@@ -874,6 +874,42 @@ function achaBebidaPorNome(nome) {
     if (achada) return achada;
   }
   return null;
+}
+
+// ==========================================================================
+// PREÇOS EDITÁVEIS PELO DONO (aba "Preços" do painel)
+// Cada item tem uma chave. O ajuste do dono fica em cardapioDia.precos[chave];
+// sem ajuste vale o preço padrão abaixo.
+// ==========================================================================
+const PRECOS_EDITAVEIS = [
+  { grupo: "Marmitas", chave: "marmita1", nome: "Marmita Mini (500ml)", padrao: 21.00 },
+  { grupo: "Marmitas", chave: "marmita2", nome: "Marmitex Médio (750ml)", padrao: 25.00 },
+  { grupo: "Marmitas", chave: "marmita3", nome: "Marmitex Grande (1000ml)", padrao: 30.00 },
+  { grupo: "Marmitas", chave: "marmita4", nome: "Marmita Executiva (1100ml)", padrao: 36.00 },
+  { grupo: "Feijoada", chave: "feijoadaMini", nome: "Feijoada Mini (500ml)", padrao: 25.00 },
+  { grupo: "Feijoada", chave: "feijoadaMedia", nome: "Feijoada Média (750ml)", padrao: 29.00 },
+  { grupo: "Feijoada", chave: "feijoadaGrande", nome: "Feijoada Grande (1000ml)", padrao: 33.00 },
+  { grupo: "Kit Feijoada", chave: "kitMedio", nome: "Kit Feijoada Médio (750ml)", padrao: 89.00 },
+  { grupo: "Kit Feijoada", chave: "kitGrande", nome: "Kit Feijoada Grande (1000ml)", padrao: 99.00 },
+  { grupo: "Combos e Fit", chave: "fit", nome: "Marmitinha Fit", padrao: 17.50 },
+  { grupo: "Combos e Fit", chave: "comboPanqueca", nome: "Combo de Panquecas (4 unidades)", padrao: 30.00 },
+  { grupo: "Combos e Fit", chave: "comboCharuto", nome: "Combo de Charuto (4 unidades)", padrao: 30.00 },
+  { grupo: "Adicionais da marmita", chave: "adicionalOvo", nome: "Ovo frito (adicional)", padrao: 3.00 },
+  { grupo: "Adicionais da marmita", chave: "adicionalFarofa", nome: "Farofa da casa (adicional)", padrao: 3.00 },
+  { grupo: "Adicionais da marmita", chave: "adicionalBatata", nome: "Batata frita (adicional)", padrao: 3.00 },
+  { grupo: "Adicionais da marmita", chave: "feijaoPote", nome: "Feijão separado em pote 145ml (adicional)", padrao: 3.00 },
+  { grupo: "Adicionais da marmita", chave: "saladaPequena", nome: "Salada pequena (adicional)", padrao: 1.00 },
+  { grupo: "Adicionais da marmita", chave: "saladaMedia", nome: "Salada média (adicional)", padrao: 4.00 }
+];
+
+function precoPadraoDe(chave) {
+  const it = PRECOS_EDITAVEIS.find((p) => p.chave === chave);
+  return it ? it.padrao : 0;
+}
+
+function precoDe(chave) {
+  const p = Number((cardapioDia.precos || {})[chave]);
+  return p > 0 ? p : precoPadraoDe(chave);
 }
 
 // PREÇO DA SUGESTÃO DO CHEF (o dono pode mudar pelo painel)

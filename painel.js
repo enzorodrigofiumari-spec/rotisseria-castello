@@ -272,6 +272,57 @@ function renderizarBebidasAdmin() {
     }).join("")}`).join("");
 }
 
+// ---- aba Preços (marmitas, feijoada, kit, combos, fit, adicionais) ----
+function renderizarPrecosAdmin() {
+  const box = document.getElementById("admin-lista-precos");
+  if (!box) return;
+  const grupos = [];
+  PRECOS_EDITAVEIS.forEach((p) => { if (!grupos.includes(p.grupo)) grupos.push(p.grupo); });
+  box.innerHTML = grupos.map((g) => `
+    <h3 style="font-size:0.95rem; color:#d9381e; margin:14px 0 6px; border-bottom:2px solid #f2f2f2; padding-bottom:4px;">${esc(g)}</h3>
+    ${PRECOS_EDITAVEIS.filter((p) => p.grupo === g).map((p) => {
+      const atual = precoDe(p.chave);
+      const mudou = atual !== p.padrao;
+      return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid #f1f1f1; flex-wrap:wrap;">
+        <strong style="flex:1 1 190px;">${esc(p.nome)}</strong>
+        <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+          <small style="color:#666;">R$</small>
+          <input type="text" class="preco-item-input" inputmode="decimal" value="${precoParaCampo(atual)}" onchange="salvarPrecoItem('${p.chave}', this.value)" onkeydown="if(event.key==='Enter'){this.blur();}" style="width:80px; padding:5px; border:1px solid ${mudou ? "#fd7e14" : "#ccc"}; border-radius:4px;">
+          ${mudou ? `<small style="color:#fd7e14;">(original ${precoParaCampo(p.padrao)})</small> <button type="button" onclick="salvarPrecoItem('${p.chave}', '')" style="background:none; border:1px solid #adb5bd; border-radius:4px; font-size:0.75rem; padding:3px 6px; cursor:pointer;">↩ original</button>` : ""}
+        </div>
+      </div>`;
+    }).join("")}
+  `).join("");
+}
+
+function salvarPrecoItem(chave, texto) {
+  const item = PRECOS_EDITAVEIS.find((p) => p.chave === chave);
+  if (!item) return;
+  cardapioDia.precos = cardapioDia.precos || {};
+  const anterior = cardapioDia.precos[chave];
+  const limpo = String(texto || "").trim();
+  let novo = null; // null = voltar ao preço original
+  if (limpo) {
+    const v = lerValorEmReais(limpo);
+    if (v === null || v <= 0 || v >= 1000) {
+      alert("Preço inválido. Escreva só o valor, por exemplo 25,00.");
+      renderizarPrecosAdmin();
+      return;
+    }
+    novo = Math.round(v * 100) / 100;
+    if (novo === item.padrao) novo = null;
+  }
+  const ref = database.ref(`cardapioDia/precos/${chave}`);
+  const pedido = novo === null ? ref.remove() : ref.set(novo);
+  if (novo === null) delete cardapioDia.precos[chave]; else cardapioDia.precos[chave] = novo;
+  renderizarPrecosAdmin();
+  Promise.resolve(pedido).catch((erro) => {
+    if (anterior === undefined) delete cardapioDia.precos[chave]; else cardapioDia.precos[chave] = anterior;
+    renderizarPrecosAdmin();
+    alert("Não foi possível salvar o preço. Confira a internet e tente de novo. (" + erro.message + ")");
+  });
+}
+
 function salvarPrecoBebida(id, texto) {
   const bebida = BANCO_BEBIDAS_CATEGORIZADO.flatMap((g) => g.itens).find((b) => b.id === id);
   if (!bebida) return;
@@ -730,7 +781,7 @@ function montarPainel() {
       labelCheckFit.style.display = "block";
       labelCheckFit.style.marginTop = "12px";
       labelCheckFit.style.marginBottom = "5px";
-      labelCheckFit.innerHTML = `<input type="checkbox" id="admin-check-fit"> <strong>Disponibilizar Marmitinha Fit Hoje (R$ 17,50)</strong>`;
+      labelCheckFit.innerHTML = `<input type="checkbox" id="admin-check-fit"> <strong>Disponibilizar Marmitinha Fit Hoje </strong>`;
       
       const labelDescFit = document.createElement("label");
       labelDescFit.style.display = "block";
@@ -753,7 +804,7 @@ function montarPainel() {
       labelCheckP.style.display = "block";
       labelCheckP.style.marginTop = "10px";
       labelCheckP.style.marginBottom = "8px";
-      labelCheckP.innerHTML = `<input type="checkbox" id="admin-check-combop"> <strong>Disponibilizar COMBO DE PANQUECAS Hoje (R$ 30,00)</strong>`;
+      labelCheckP.innerHTML = `<input type="checkbox" id="admin-check-combop"> <strong>Disponibilizar COMBO DE PANQUECAS Hoje</strong>`;
       
       parent.appendChild(labelCheckP);
       checkComboPAdmin = document.getElementById("admin-check-combop");
@@ -767,7 +818,7 @@ function montarPainel() {
       labelCheckC.style.display = "block";
       labelCheckC.style.marginTop = "10px";
       labelCheckC.style.marginBottom = "8px";
-      labelCheckC.innerHTML = `<input type="checkbox" id="admin-check-combochar"> <strong>Disponibilizar COMBO DE CHARUTO Hoje (R$ 30,00)</strong>`;
+      labelCheckC.innerHTML = `<input type="checkbox" id="admin-check-combochar"> <strong>Disponibilizar COMBO DE CHARUTO Hoje</strong>`;
 
       parentC.appendChild(labelCheckC);
       checkComboCAdmin = document.getElementById("admin-check-combochar");
@@ -781,7 +832,7 @@ function montarPainel() {
       labelCheckF.style.display = "block";
       labelCheckF.style.marginTop = "10px";
       labelCheckF.style.marginBottom = "8px";
-      labelCheckF.innerHTML = `<input type="checkbox" id="admin-check-feijoada"> <strong>Disponibilizar FEIJOADA Hoje (Mini R$ 25 / Média R$ 29 / Grande R$ 33)</strong>`;
+      labelCheckF.innerHTML = `<input type="checkbox" id="admin-check-feijoada"> <strong>Disponibilizar FEIJOADA Hoje</strong>`;
       
       parent.appendChild(labelCheckF);
       checkFeijoadaAdmin = document.getElementById("admin-check-feijoada");
@@ -795,7 +846,7 @@ function montarPainel() {
       labelCheckKit.style.display = "block";
       labelCheckKit.style.marginTop = "10px";
       labelCheckKit.style.marginBottom = "8px";
-      labelCheckKit.innerHTML = `<input type="checkbox" id="admin-check-kit-feijoada"> <strong>Disponibilizar KIT FEIJOADA Hoje (Médio R$ 89 / Grande R$ 99)</strong>`;
+      labelCheckKit.innerHTML = `<input type="checkbox" id="admin-check-kit-feijoada"> <strong>Disponibilizar KIT FEIJOADA Hoje</strong>`;
       
       parent.appendChild(labelCheckKit);
       checkKitFeijoadaAdmin = document.getElementById("admin-check-kit-feijoada");
@@ -1064,6 +1115,7 @@ function mudarAbaAdmin(aba) {
   const abas = {
     config: ["aba-admin-config", "btn-aba-config", "#d9381e"],
     bebidas: ["aba-admin-bebidas", "btn-aba-bebidas", "#0d6efd"],
+    precos: ["aba-admin-precos", "btn-aba-precos", "#fd7e14"],
     relatorio: ["aba-admin-relatorio", "btn-aba-relatorio", "#28a745"]
   };
   Object.keys(abas).forEach((nome) => {
@@ -1072,6 +1124,7 @@ function mudarAbaAdmin(aba) {
     document.getElementById(idBtn).style.background = nome === aba ? cor : "#6c757d";
   });
   if (aba === "bebidas") renderizarBebidasAdmin();
+  if (aba === "precos") renderizarPrecosAdmin();
   if (aba === "relatorio") { carregarRelatorioVendas(); prepararBackupPedidos(); }
 }
 
@@ -1196,13 +1249,13 @@ function rotuloDoItem(nome) {
 function precoBasePorNome(nome) {
   const n = String(nome);
   const marmita = MARMITAS_TIPOS.find((m) => n === m.nome || n.startsWith(m.nome + " ("));
-  if (marmita) return marmita.preco;
+  if (marmita) return marmita.precoPadrao;
   if (/^Marmitinha Fit/i.test(n)) return 17.5;
   if (/^Combo de (Panquecas|Charuto)/i.test(n)) return 30;
   if (/^Kit Feijoada M[eé]dio/i.test(n)) return 89;
   if (/^Kit Feijoada Grande/i.test(n)) return 99;
   const feijoada = PRECOS_FEIJOADA.find((f) => n === nomeFeijoada(f));
-  if (feijoada) return feijoada.preco;
+  if (feijoada) return feijoada.precoPadrao;
   const bebida = achaBebidaPorNome(n);
   return bebida ? bebida.preco : null;
 }
@@ -1845,7 +1898,9 @@ function iniciarPainel() {
     } else {
       // outro aparelho mexeu no cardápio: atualiza só o que não atrapalha o que está sendo digitado
       const digitandoPreco = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("preco-bebida-input");
+      const digitandoItem = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("preco-item-input");
       if (!digitandoPreco) renderizarBebidasAdmin();
+      if (!digitandoItem) renderizarPrecosAdmin();
       renderizarListaCatalogo();
     }
   }, (erro) => {

@@ -173,6 +173,7 @@ function alternarExibicaoEndereco() {
 }
 
 function atualizarInterface() {
+  renderizarMarmitasCards();
   renderizarBebidas();
   const sugestaoTexto = cardapioDia.sugestaoChef || CARDAPIO_DEFAULT.sugestaoChef;
   document.getElementById("desc-sugestao").innerText = sugestaoTexto;
@@ -257,9 +258,9 @@ function atualizarInterface() {
               <h3 style="margin-top:5px; color:#28a745;">Marmitinha Fit</h3>
               <p class="descricao-prato" style="margin-top:5px;">${cardapioDia.fitDesc || "Cardapio Fit Especial"}</p>
             </div>
-            <p class="preco-tag" style="color:#28a745; font-size:1.1rem; font-weight:bold;">R$ 17,50</p>
+            <p class="preco-tag" style="color:#28a745; font-size:1.1rem; font-weight:bold;">${formatarReais(precoDe("fit"))}</p>
           </div>
-          <button onclick="adicionarDireto('Marmitinha Fit: ' + '${cardapioDia.fitDesc || "Marmita Fit do Dia"}', 17.50)" class="btn-add" style="background:#28a745; width:100%; margin-top:10px;">+ Pedir Marmitinha Fit (R$ 17,50)</button>
+          <button onclick="adicionarDireto('Marmitinha Fit: ' + '${cardapioDia.fitDesc || "Marmita Fit do Dia"}', ${precoDe("fit")})" class="btn-add" style="background:#28a745; width:100%; margin-top:10px;">+ Pedir Marmitinha Fit (${formatarReais(precoDe("fit"))})</button>
         </div>
       `;
     }
@@ -292,9 +293,9 @@ function atualizarInterface() {
               <h3 style="margin-top:5px; color:#d9381e;">Combo de Panquecas</h3>
               <p class="descricao-prato" style="margin-top:5px;">Combo com 4 panquecas</p>
             </div>
-            <p class="preco-tag" style="color:#d9381e; font-size:1.1rem; font-weight:bold;">R$ 30,00</p>
+            <p class="preco-tag" style="color:#d9381e; font-size:1.1rem; font-weight:bold;">${formatarReais(precoDe("comboPanqueca"))}</p>
           </div>
-          <button onclick="abrirModalPanqueca('Combo de Panquecas', 30.00)" class="btn-add" style="background:#d9381e; width:100%; margin-top:10px;">+ Escolher Recheio e Pedir (R$ 30,00)</button>
+          <button onclick="abrirModalPanqueca('Combo de Panquecas', ${precoDe("comboPanqueca")})" class="btn-add" style="background:#d9381e; width:100%; margin-top:10px;">+ Escolher Recheio e Pedir (${formatarReais(precoDe("comboPanqueca"))})</button>
         </div>
       `;
     }
@@ -328,9 +329,9 @@ function atualizarInterface() {
               <h3 style="margin-top:5px; color:#d9381e;">Combo de Charuto</h3>
               <p class="descricao-prato" style="margin-top:5px;">Charuto na folha de repolho - 4 unidades</p>
             </div>
-            <p class="preco-tag" style="color:#d9381e; font-size:1.1rem; font-weight:bold;">R$ 30,00</p>
+            <p class="preco-tag" style="color:#d9381e; font-size:1.1rem; font-weight:bold;">${formatarReais(precoDe("comboCharuto"))}</p>
           </div>
-          <button onclick="adicionarDireto('Combo de Charuto (4 unidades)', 30.00)" class="btn-add" style="background:#d9381e; width:100%; margin-top:10px;">+ Adicionar ao Pedido (R$ 30,00)</button>
+          <button onclick="adicionarDireto('Combo de Charuto (4 unidades)', ${precoDe("comboCharuto")})" class="btn-add" style="background:#d9381e; width:100%; margin-top:10px;">+ Adicionar ao Pedido (${formatarReais(precoDe("comboCharuto"))})</button>
         </div>
       `;
     }
@@ -364,8 +365,8 @@ function atualizarInterface() {
             <p class="descricao-prato" style="margin-top:5px;">Arroz e feijoada + torresmo + vinagrete + farofa + couve + banana (250ml)</p>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
-            <button onclick="adicionarDireto('Kit Feijoada Médio (750ml)', 89.00)" class="btn-add" style="background:#212529; width:100%;">+ Kit Médio 750ml (R$ 89,00)</button>
-            <button onclick="adicionarDireto('Kit Feijoada Grande (1000ml)', 99.00)" class="btn-add" style="background:#343a40; width:100%;">+ Kit Grande 1000ml (R$ 99,00)</button>
+            <button onclick="adicionarDireto('Kit Feijoada Médio (750ml)', ${precoDe("kitMedio")})" class="btn-add" style="background:#212529; width:100%;">+ Kit Médio 750ml (${formatarReais(precoDe("kitMedio"))})</button>
+            <button onclick="adicionarDireto('Kit Feijoada Grande (1000ml)', ${precoDe("kitGrande")})" class="btn-add" style="background:#343a40; width:100%;">+ Kit Grande 1000ml (${formatarReais(precoDe("kitGrande"))})</button>
           </div>
         </div>
       `;
@@ -566,9 +567,9 @@ function renderizarBebidas() {
 
 // ADICIONAIS DA MARMITA
 const ADICIONAIS_MARMITA = [
-  { nome: "Ovo frito", preco: 3.00 },
-  { nome: "Farofa da casa", preco: 3.00 },
-  { nome: "Batata frita", preco: 3.00 }
+  { nome: "Ovo frito", chave: "adicionalOvo", get preco() { return precoDe(this.chave); } },
+  { nome: "Farofa da casa", chave: "adicionalFarofa", get preco() { return precoDe(this.chave); } },
+  { nome: "Batata frita", chave: "adicionalBatata", get preco() { return precoDe(this.chave); } }
 ];
 
 function textoAdicional(a) {
@@ -604,7 +605,7 @@ function abrirModalMontar(idMarmita) {
     });
   }
 
-  htmlFeijao += `<label class="check-item"><input type="radio" name="opcao-feijao" value="Feijao em Pote Separado (145ml)" onchange="alternarModoFeijoada(false)"> Feijao Separado Pote 145ml (+ R$ 3,00)</label>`;
+  htmlFeijao += `<label class="check-item"><input type="radio" name="opcao-feijao" value="Feijao em Pote Separado (145ml)" onchange="alternarModoFeijoada(false)"> Feijao Separado Pote 145ml (+ ${formatarReais(precoDe("feijaoPote"))})</label>`;
   boxFeijao.innerHTML = htmlFeijao;
 
   const boxBases = document.getElementById("box-bases-dia");
@@ -693,8 +694,8 @@ function abrirModalMontar(idMarmita) {
     boxSalada.parentNode.style.display = "block";
     boxSalada.innerHTML = `
       <label class="check-item"><input type="radio" name="opcao-salada" value="SEM SALADA" checked> SEM SALADA (R$ 0,00)</label>
-      <label class="check-item"><input type="radio" name="opcao-salada" value="Salada Pequena (${descSalada}) (+ R$ 1,00)"> Salada Pequena: ${descSalada} (+ R$ 1,00)</label>
-      <label class="check-item"><input type="radio" name="opcao-salada" value="Salada Media (${descSalada}) (+ R$ 4,00)"> Salada Média: ${descSalada} (+ R$ 4,00)</label>
+      <label class="check-item"><input type="radio" name="opcao-salada" value="Salada Pequena (${descSalada}) (+ ${formatarReais(precoDe("saladaPequena"))})"> Salada Pequena: ${descSalada} (+ ${formatarReais(precoDe("saladaPequena"))})</label>
+      <label class="check-item"><input type="radio" name="opcao-salada" value="Salada Media (${descSalada}) (+ ${formatarReais(precoDe("saladaMedia"))})"> Salada Média: ${descSalada} (+ ${formatarReais(precoDe("saladaMedia"))})</label>
     `;
   } else {
     boxSalada.parentNode.style.display = "none";
@@ -791,13 +792,13 @@ function confirmarMontagemMarmita() {
   let precoFinalMarmita = marmitaEmSelecao.preco;
   
   if (opcaoFeijao.includes("Pote Separado")) {
-    precoFinalMarmita += 3.00;
+    precoFinalMarmita += precoDe("feijaoPote");
   }
   
-  if (opcaoSalada.includes("+ R$ 1,00")) {
-    precoFinalMarmita += 1.00;
-  } else if (opcaoSalada.includes("+ R$ 4,00")) {
-    precoFinalMarmita += 4.00;
+  if (opcaoSalada.startsWith("Salada Pequena")) {
+    precoFinalMarmita += precoDe("saladaPequena");
+  } else if (opcaoSalada.startsWith("Salada Media")) {
+    precoFinalMarmita += precoDe("saladaMedia");
   }
 
   carnesSelec.forEach(carne => {
