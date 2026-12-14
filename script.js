@@ -95,9 +95,34 @@ function buscarEnderecoPorCep() {
   }
 }
 
-function salvarDadosCliente(nome, cep, rua, numero, complemento, bairro, cidade, uf) {
-  const dadosCliente = { nome, cep, rua, numero, complemento, bairro, cidade: cidade || "", uf: uf || "" };
+function lerDadosClienteSalvos() {
+  try { return JSON.parse(localStorage.getItem("castello_dados_cliente") || "{}") || {}; } catch (e) { return {}; }
+}
+
+// forma = "Entrega" ou "Retirada"; pagamento = valor do campo de pagamento.
+// Na retirada o endereço já salvo é mantido (só atualiza o nome, a forma e o pagamento).
+function salvarDadosCliente(nome, cep, rua, numero, complemento, bairro, cidade, uf, forma, pagamento) {
+  const antigo = lerDadosClienteSalvos();
+  const semEndereco = !cep && !rua && !numero && !bairro;
+  const dadosCliente = semEndereco
+    ? { ...antigo, nome }
+    : { nome, cep, rua, numero, complemento, bairro, cidade: cidade || "", uf: uf || "" };
+  if (forma) dadosCliente.forma = forma;
+  if (pagamento) dadosCliente.pagamento = pagamento;
   localStorage.setItem("castello_dados_cliente", JSON.stringify(dadosCliente));
+}
+
+function esquecerDadosCliente() {
+  if (!confirm("Apagar os dados salvos neste aparelho (nome e endereço)?")) return;
+  localStorage.removeItem("castello_dados_cliente");
+  ["cliente-nome", "cliente-cep", "cliente-rua", "cliente-numero", "cliente-complemento", "cliente-bairro-nome"].forEach((id) => {
+    const campo = document.getElementById(id);
+    if (campo) campo.value = "";
+  });
+  cidadeUfCep = { cidade: "", uf: "" };
+  const aviso = document.getElementById("aviso-dados-salvos");
+  if (aviso) aviso.style.display = "none";
+  alert("Dados apagados deste aparelho.");
 }
 
 function carregarDadosClienteSalvos() {
@@ -112,6 +137,31 @@ function carregarDadosClienteSalvos() {
       if (cliente.complemento) document.getElementById("cliente-complemento").value = cliente.complemento;
       if (cliente.bairro) document.getElementById("cliente-bairro-nome").value = cliente.bairro;
       cidadeUfCep = { cidade: cliente.cidade || "", uf: cliente.uf || "" };
+
+      // forma de envio e forma de pagamento da última vez
+      const selectEntrega = document.getElementById("cliente-bairro");
+      if (selectEntrega && (cliente.forma === "Entrega" || cliente.forma === "Retirada")) {
+        selectEntrega.value = cliente.forma;
+        alternarExibicaoEndereco();
+      }
+      const selectPag = document.getElementById("cliente-pagamento");
+      if (selectPag && cliente.pagamento && Array.from(selectPag.options).some((o) => o.value === cliente.pagamento)) {
+        selectPag.value = cliente.pagamento;
+        trocarPagamento();
+      }
+
+      // aviso discreto, com opção de apagar (útil em celular compartilhado)
+      if (cliente.nome) {
+        const campoNome = document.getElementById("cliente-nome");
+        const pai = campoNome && campoNome.parentNode;
+        if (pai && pai.appendChild) {
+          const aviso = document.createElement("div");
+          aviso.id = "aviso-dados-salvos";
+          aviso.style.cssText = "font-size:0.8rem; color:#666; margin-top:4px;";
+          aviso.innerHTML = `✔ Lembramos dos seus dados da última vez. <button type="button" onclick="esquecerDadosCliente()" style="background:none; border:none; color:#d9381e; text-decoration:underline; cursor:pointer; font-size:0.8rem; padding:0;">Não sou eu / apagar</button>`;
+          pai.appendChild(aviso);
+        }
+      }
     } catch (e) {
       console.log("Erro ao carregar dados salvos:", e);
     }
@@ -895,7 +945,42 @@ function adicionarDireto(nome, preco) {
   if (!bebida) perguntarMaisOuFinalizar(nome);
 }
 
+// BOTÃO FIXO DO CARRINHO (aparece quando há itens e a seção do pedido não está na tela)
+let carrinhoVisivelNaTela = false;
+let observadorCarrinho = null;
+
+function atualizarBarraCarrinho() {
+  let barra = document.getElementById("barra-carrinho");
+  if (!barra) {
+    barra = document.createElement("button");
+    barra.id = "barra-carrinho";
+    barra.type = "button";
+    barra.onclick = function () {
+      const alvo = document.getElementById("carrinho-secao");
+      if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    document.body.appendChild(barra);
+    const secao = document.getElementById("carrinho-secao");
+    if (secao && typeof IntersectionObserver !== "undefined") {
+      observadorCarrinho = new IntersectionObserver((entradas) => {
+        carrinhoVisivelNaTela = entradas.some((e) => e.isIntersecting);
+        atualizarBarraCarrinho();
+      }, { threshold: 0.05 });
+      observadorCarrinho.observe(secao);
+    }
+  }
+  const qtd = carrinho.reduce((a, i) => a + (i.qtd || 1), 0);
+  const subtotal = carrinho.reduce((a, i) => a + i.preco * (i.qtd || 1), 0);
+  if (qtd === 0 || carrinhoVisivelNaTela) {
+    barra.style.display = "none";
+    return;
+  }
+  barra.style.cssText = "position:fixed; left:12px; right:12px; bottom:12px; z-index:9000; display:flex; justify-content:space-between; align-items:center; gap:8px; background:#d9381e; color:#fff; border:none; border-radius:12px; padding:14px 16px; font-size:1rem; font-weight:bold; box-shadow:0 4px 14px rgba(0,0,0,0.35); cursor:pointer; max-width:640px; margin:0 auto;";
+  barra.innerHTML = `<span>🛒 ${qtd} ${qtd === 1 ? "item" : "itens"} · ${formatarReais(subtotal)}</span><span>Ver pedido ›</span>`;
+}
+
 function renderizarCarrinho() {
+  atualizarBarraCarrinho();
   const container = document.getElementById("itens-carrinho");
   if (carrinho.length === 0) {
     container.innerHTML = '<p class="carrinho-vazio">Seu carrinho esta vazio. Escolha um prato acima!</p>';
@@ -1198,9 +1283,9 @@ function finalizarPedido() {
   };
 
   if (!isRetirada) {
-    salvarDadosCliente(nome, cep, rua, numero, complemento, bairroNome, cidadeUfCep.cidade, cidadeUfCep.uf);
+    salvarDadosCliente(nome, cep, rua, numero, complemento, bairroNome, cidadeUfCep.cidade, cidadeUfCep.uf, "Entrega", pagamento);
   } else {
-    salvarDadosCliente(nome, "", "", "", "", "");
+    salvarDadosCliente(nome, "", "", "", "", "", "", "", "Retirada", pagamento);
   }
 
   let textoItens = "";
